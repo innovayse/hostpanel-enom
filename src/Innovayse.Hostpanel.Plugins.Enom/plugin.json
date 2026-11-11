@@ -1,0 +1,78 @@
+{
+  "manifestVersion": 2,
+  "id": "enom",
+  "name": "Enom",
+  "version": "1.0.0",
+  "author": "Innovayse",
+  "description": "Register, transfer and renew domains through your Enom reseller account, and manage their nameservers, contacts, DNS records, e-mail forwarding and WHOIS.",
+  "type": "Registrar",
+  "category": "Domain Registrars",
+  "color": "#021647",
+  "tags": ["domains", "registrar", "dns", "whois", "transfer"],
+  "icon": "assets/icon.svg",
+  "entryPoint": "Innovayse.Hostpanel.Plugins.Enom.Application.EnomRegistrar",
+  "sdkVersion": "1.0",
+  "license": "Proprietary",
+  "minHostVersion": "0.4.0",
+  "permissions": [],
+  "documentationUrl": "https://github.com/innovayse/hostpanel-enom#readme",
+  "supportUrl": "https://github.com/innovayse/hostpanel-enom/issues",
+  "showInIntegrations": true,
+  "integrationsCategory": "Domain Registrars",
+  "capabilities": [
+    "registrarOperations",
+    "registrarEmailForwarding",
+    "registrarDnsManagement",
+    "registrarWhois"
+  ],
+  "settings": [
+    {
+      "key": "account_name",
+      "label": "setting.accountName",
+      "type": "text",
+      "required": true,
+      "description": "setting.accountName.help"
+    },
+    {
+      "key": "api_key",
+      "label": "setting.apiKey",
+      "type": "secret",
+      "required": true,
+      "description": "setting.apiKey.help"
+    },
+    {
+      "key": "test_mode",
+      "label": "setting.testMode",
+      "type": "boolean",
+      "required": false,
+      "default": "true",
+      "description": "setting.testMode.help"
+    }
+  ],
+  "locales": {
+    "en": {
+      "setting.accountName": "Account ID",
+      "setting.accountName.help": "The login id of your Enom reseller account.",
+      "setting.apiKey": "API token",
+      "setting.apiKey.help": "The API token of the same account. Enom must also allow the address of this panel in the account's list of allowed IP addresses.",
+      "setting.testMode": "Test mode",
+      "setting.testMode.help": "Sends every call to Enom's test environment, where nothing is really registered. Switch it off only with the credentials of your live account."
+    },
+    "ru": {
+      "setting.accountName": "Идентификатор аккаунта",
+      "setting.accountName.help": "Логин вашего реселлерского аккаунта Enom.",
+      "setting.apiKey": "API-токен",
+      "setting.apiKey.help": "API-токен того же аккаунта. В аккаунте Enom также должен быть разрешён IP-адрес этой панели.",
+      "setting.testMode": "Тестовый режим",
+      "setting.testMode.help": "Все вызовы идут в тестовую среду Enom, где ничего не регистрируется по-настоящему. Выключайте только с данными боевого аккаунта."
+    },
+    "hy": {
+      "setting.accountName": "Հաշվի նույնացուցիչ",
+      "setting.accountName.help": "Ձեր Enom վերավաճառողի հաշվի մուտքանունը։",
+      "setting.apiKey": "API թոքեն",
+      "setting.apiKey.help": "Նույն հաշվի API թոքենը։ Enom-ի հաշվում պետք է թույլատրված լինի նաև այս վահանակի IP հասցեն։",
+      "setting.testMode": "Փորձնական ռեժիմ",
+      "setting.testMode.help": "Բոլոր հարցումները գնում են Enom-ի փորձնական միջավայր, որտեղ ոչինչ իրականում չի գրանցվում։ Անջատեք միայն իրական հաշվի տվյալներով։"
+    }
+  }
+}

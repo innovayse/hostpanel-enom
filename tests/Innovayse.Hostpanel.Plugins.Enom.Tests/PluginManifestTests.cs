@@ -1,0 +1,145 @@
+using System.Text.Json;
+using System.Text.Json.Serialization;
+using Hostpanel.Sdk.Plugins.Enums;
+using Hostpanel.Sdk.Plugins.Manifest;
+using Hostpanel.Sdk.Plugins.Registrar;
+using Innovayse.Hostpanel.Plugins.Enom.Application;
+
+namespace Innovayse.Hostpanel.Plugins.Enom.Tests;
+
+/// <summary>The shipped <c>plugin.json</c>: it must read as the SDK's manifest and agree with the code.</summary>
+public class PluginManifestTests
+{
+    /// <summary>The settings the host turns into the registrar connection of every call.</summary>
+    private static readonly string[] ConnectionSettings = ["account_name", "api_key", "test_mode"];
+
+    /// <summary>Reads the manifest the way the SDK types describe it: camelCase names, enum names in any case.</summary>
+    private static readonly JsonSerializerOptions Options = new(JsonSerializerDefaults.Web)
+    {
+        Converters = { new JsonStringEnumConverter(JsonNamingPolicy.CamelCase) },
+    };
+
+    /// <summary>Loads the manifest copied next to the test assembly.</summary>
+    /// <returns>The manifest.</returns>
+    private static PluginManifest Load()
+    {
+        var text = File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "plugin.json"));
+        return JsonSerializer.Deserialize<PluginManifest>(text, Options) ?? throw new InvalidOperationException("The manifest is empty.");
+    }
+
+    /// <summary>The manifest declares version 2, a registrar plugin, and the plugin id.</summary>
+    [Fact]
+    public void Manifest_DeclaresAV2RegistrarPlugin()
+    {
+        var manifest = Load();
+
+        Assert.Equal(2, manifest.ManifestVersion);
+        Assert.Equal(PluginType.Registrar, manifest.Type);
+        Assert.Equal(EnomRegistrar.PluginId, manifest.Id);
+        Assert.Matches("^[a-z0-9-]{1,64}$", manifest.Id);
+        Assert.Equal("Innovayse", manifest.Author);
+        Assert.True(manifest.ShowInIntegrations);
+    }
+
+    /// <summary>The entry point names the registrar class, and that class implements every interface the capabilities promise.</summary>
+    [Fact]
+    public void Manifest_EntryPointImplementsTheCapabilities()
+    {
+        var manifest = Load();
+
+        var type = typeof(EnomRegistrar).Assembly.GetType(manifest.EntryPoint);
+
+        Assert.Equal(typeof(EnomRegistrar), type);
+        Assert.True(typeof(IRegistrarOperationsPlugin).IsAssignableFrom(type));
+        Assert.Contains(PluginCapabilities.RegistrarOperations, manifest.Capabilities);
+        Assert.Equal(
+            manifest.Capabilities.Contains(PluginCapabilities.RegistrarEmailForwarding),
+            typeof(IRegistrarEmailForwardingPlugin).IsAssignableFrom(type));
+        Assert.Equal(
+            manifest.Capabilities.Contains(PluginCapabilities.RegistrarDnsManagement),
+            typeof(IRegistrarDnsManagementPlugin).IsAssignableFrom(type));
+        Assert.Equal(
+            manifest.Capabilities.Contains(PluginCapabilities.RegistrarWhois),
+            typeof(IRegistrarWhoisPlugin).IsAssignableFrom(type));
+        Assert.Equal(4, manifest.Capabilities.Count);
+    }
+
+    /// <summary>The plugin compiles against the SDK that has the registrar contract, 3.6 or later.</summary>
+    [Fact]
+    public void Plugin_IsBuiltAgainstTheRegistrarSdk()
+    {
+        var sdk = typeof(EnomRegistrar).Assembly.GetReferencedAssemblies().Single(name => name.Name == "Hostpanel.Sdk");
+
+        Assert.NotNull(sdk.Version);
+        Assert.True(sdk.Version >= new Version(3, 6, 0, 0));
+    }
+
+    /// <summary>The manifest version equals the assembly version, so a release cannot ship a stale manifest.</summary>
+    [Fact]
+    public void Manifest_VersionMatchesTheAssembly()
+    {
+        var assemblyVersion = typeof(EnomRegistrar).Assembly.GetName().Version;
+
+        Assert.NotNull(assemblyVersion);
+        Assert.Equal(Version.Parse(Load().Version), new Version(assemblyVersion.Major, assemblyVersion.Minor, assemblyVersion.Build));
+    }
+
+    /// <summary>The settings are exactly the ones the connection is made of, typed: the token is a secret, and test mode is a switch.</summary>
+    [Fact]
+    public void Manifest_DeclaresTheConnectionSettings()
+    {
+        var settings = Load().GetSettings().ToDictionary(s => s.Key);
+
+        Assert.Equal(ConnectionSettings.Order(StringComparer.Ordinal), settings.Keys.Order(StringComparer.Ordinal));
+        Assert.Equal(PluginSettingType.Text, settings["account_name"].Type);
+        Assert.True(settings["account_name"].Required);
+        Assert.Equal(PluginSettingType.Secret, settings["api_key"].Type);
+        Assert.True(settings["api_key"].Required);
+        Assert.Equal(PluginSettingType.Boolean, settings["test_mode"].Type);
+        Assert.Equal("true", settings["test_mode"].Default);
+    }
+
+    /// <summary>English, Russian and Armenian define the same keys, none of them empty.</summary>
+    [Fact]
+    public void Manifest_DefinesTheSameTextKeysInEveryLanguage()
+    {
+        var locales = Load().Locales;
+
+        Assert.Equal(new[] { "en", "hy", "ru" }, locales.Keys.OrderBy(k => k, StringComparer.Ordinal).ToArray());
+        foreach (var (name, texts) in locales)
+        {
+            Assert.Equal(
+                locales["en"].Keys.OrderBy(k => k, StringComparer.Ordinal).ToArray(),
+                texts.Keys.OrderBy(k => k, StringComparer.Ordinal).ToArray());
+            Assert.All(texts.Values, text => Assert.False(string.IsNullOrWhiteSpace(text), $"A text of locale {name} is empty."));
+        }
+    }
+
+    /// <summary>Every label and description of a setting is a text key that exists in the English locale.</summary>
+    [Fact]
+    public void Manifest_SettingTextsAreKeysOfTheEnglishLocale()
+    {
+        var manifest = Load();
+
+        foreach (var setting in manifest.GetSettings())
+        {
+            Assert.Contains(setting.Label, manifest.Locales["en"].Keys);
+            Assert.NotNull(setting.Description);
+            Assert.Contains(setting.Description, manifest.Locales["en"].Keys);
+        }
+    }
+
+    /// <summary>The icon the manifest names ships with the plugin and is a plain SVG with a title and no script or outside reference.</summary>
+    [Fact]
+    public void Manifest_IconIsAPlainSvgFile()
+    {
+        var icon = Load().Icon;
+
+        Assert.Equal("assets/icon.svg", icon);
+        var svg = File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "assets", "icon.svg"));
+        Assert.Contains("<title>Enom</title>", svg, StringComparison.Ordinal);
+        Assert.Contains("role=\"img\"", svg, StringComparison.Ordinal);
+        Assert.DoesNotContain("<script", svg, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain("href=", svg, StringComparison.OrdinalIgnoreCase);
+    }
+}
