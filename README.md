@@ -7,7 +7,7 @@
 
 A domain registrar plugin for [Hostpanel](https://github.com/innovayse/hostpanel), published by Innovayse. It sells and
 manages domains through an Enom reseller account: registration, transfers in and out, renewal, nameservers, contacts,
-DNS records, e-mail forwarding, WHOIS privacy and the WHOIS lookup. It is an external plugin: a separate .NET class library
+DNS records, e-mail forwarding, WHOIS privacy and the price list. It is an external plugin: a separate .NET class library
 that references only the published `Hostpanel.Sdk` package.
 
 - Plugin id: `enom`, type `Registrar`, manifest version 2.
@@ -24,34 +24,47 @@ answers a success.
 | Host operation | Enom command | Notes |
 |---|---|---|
 | Check availability | `Check` (version 2) | A premium name or a name in an early access period is not available, because the plugin sells at the ordinary price only. |
-| Register | `GetDomainInfo`, `Check`, `Purchase` | A domain the account already holds is already applied with the same reference and is not bought again. Never queued (`AllowQueuing=0`), locked, nameservers as sent or Enom's own. Privacy, when asked for, is bought for the registered domain afterwards. |
-| Transfer in | `TP_CreateOrder` (auto verification) | An order under way or complete, or the domain already held, is already applied. The order answers that it needs polling. |
+| Register | `GetDomainInfo`, `GetRegistrationStatus`, `Check`, `Purchase` | The account is read before the input is judged: a domain it already holds, or a registration Enom still processes (then the order needs polling), is already applied with the same reference whatever years or contact the host now sends, and is not bought again. A repeat never buys privacy. Never queued (`AllowQueuing=0`), locked, nameservers as sent or Enom's own. Privacy, when asked for, is bought for the registered domain right after the first purchase; if Enom refuses it the call throws with the kind of the refusal, and a retry finds the domain, so privacy is then switched on with the privacy operation. |
+| Transfer in | `GetDomainInfo`, `TP_GetOrdersByDomain`, `TP_CreateOrder` (auto verification) | The account is read before the input is judged: an order under way or complete, or the domain already held, is already applied whatever code or contact the host now sends. The order answers that it needs polling. |
 | Check a pending order | `GetDomainInfo`, `TP_GetOrdersByDomain` | Active once the account holds the domain; a failed or cancelled order is a refusal, not an endless poll. |
 | Cancel a transfer | `TP_GetOrdersByDomain`, `TP_CancelOrder` | The latest order decides: already off is already applied, complete is refused. |
-| Prepare an outgoing transfer | `GetRegLock`, `SetRegLock`, `SynchAuthInfo` | Unlocks the domain and has Enom mail a new authorization code to the registrant, on every call. |
+| Prepare an outgoing transfer | `GetRegLock`, `SetRegLock`, `SynchAuthInfo` | Unlocks the domain and has Enom mail a new authorization code to the registrant, on every call. Enom has no command that tells whether a code was mailed or which is valid, so a repeat mails another and the earlier code stops working; only the latest mail counts. |
 | Read the authorization code | none | Not supported: Enom mails the code and never reveals it. |
 | Renew | `GetDomainInfo`, `Extend` | Already applied when Enom's expiry is at or past the host's expiry plus the years, with one day of tolerance because Enom's dates carry no time zone. |
 | Nameservers | `GetDNS`, `ModifyNS` | The same list in the same order is already applied. |
 | Auto renew, registrar lock | `GetRenew`/`SetRenew`, `GetRegLock`/`SetRegLock` | Read first, changed only when different. |
 | WHOIS privacy | `GetContacts`, `PurchaseServices`, `EnableServices`, `DisableServices` | ID Protect is bought once (one year, set to renew), then switched on and off. |
-| Contact | `GetContacts`, `Contacts` | Phone numbers must be international; the plugin converts them to `+code.number` and refuses a national number instead of guessing a country code. |
-| DNS records | `GetDNS`, `GetHosts`, `SetHosts` | Only for a domain on Enom's nameservers, otherwise not supported. Enom rewrites a zone at a time, so every change reads the zone and writes it back whole, keeping records of types the host has no name for. Records are found by type, host and value, never by id. NS and SRV records are not supported. |
+| Contact | `GetContacts`, `Contacts` | Phone numbers must be international; the plugin converts them to `+code.number` and refuses a national number instead of guessing a country code. A contact with an organization is refused up front, see the limits. |
+| DNS records | `GetDNS`, `GetHosts`, `SetHosts` | Only for a domain on Enom's nameservers, otherwise not supported. Enom rewrites a zone at a time, so every change reads the zone and writes it back whole, keeping records of types the host has no name for. Records are found by type, host and value, never by id. NS and SRV records are not supported. A change made to the same zone between the read and the write is lost, see the limits. |
 | E-mail forwarding | `GetForwarding`, `Forwarding`, `EnableServices`, `DisableServices` | Only for a domain on Enom's nameservers. Enom rewrites the list of rules at a time. |
-| DNS management switch | `GetDNS`, `ModifyNS` | On means Enom's own nameservers. Off is already applied for a zone Enom does not host and not supported for one it hosts, because Enom has no separate off. |
-| WHOIS lookup | `GetWhoisContact` | |
-| Price list | none | Not supported: Enom prices every top level domain and product separately. |
+| Price list | `PE_GetDomainPricing` | What the account pays for a registration, a transfer in and a renewal of every top level domain, for the one year period, in US dollars. A product Enom does not sell is missing from the entry. |
 | Connection test | `GetBalance` | Answers instead of throwing; reports the number of domains. |
 
-Optional interfaces implemented: `IRegistrarEmailForwardingPlugin`, `IRegistrarDnsManagementPlugin` and
-`IRegistrarWhoisPlugin`, with the matching capabilities in `plugin.json`.
+Optional interface implemented: `IRegistrarEmailForwardingPlugin`, with the matching capability in `plugin.json`.
 
-Known limits, each one a refusal or a not supported answer and never a silent drop:
+Optional interfaces not implemented, so the host answers not supported:
+
+- `IRegistrarDnsManagementPlugin`: Enom has no switch that turns its DNS hosting off. A domain leaves Enom's zone only by
+  naming other nameservers, which the nameserver operation does, so an off switch would be half true.
+- `IRegistrarWhoisPlugin`: Enom's `GetWhoisContact` is documented for domains of the calling account only, and the contract
+  asks for a lookup of any name.
+
+Known limits:
 
 - A transfer that asks for WHOIS privacy is refused: Enom sells privacy inside a transfer order at a price the plugin cannot
   read. Transfer first, then switch privacy on after the transfer completes.
-- A contact with an organization is refused by Enom unless a job title is sent, and the host's contact has none.
-- The TTL of a DNS record cannot be set or read through Enom's host record commands; records are reported with a TTL of zero
-  and a TTL change is not applied.
+- A contact with an organization is refused as an invalid contact before Enom is asked: Enom requires a job title with an
+  organization, and the host's contact has none.
+- The authorization code of an outgoing transfer is mailed by Enom and never revealed; every call of the preparation mails a
+  new one and invalidates the earlier code.
+- Privacy that Enom refuses after a registration went through makes the registration call throw; the retry answers already
+  applied without buying anything, and privacy is then switched on with the privacy operation.
+- Enom rewrites a DNS zone as a whole. The plugin reads the zone and writes it back with the one change, so a change made to
+  the same zone by someone else between the two calls is overwritten.
+- The TTL of a DNS record cannot be set or read through Enom's host record commands. Records are reported with a TTL of zero,
+  which means that Enom did not say, not a cache time of zero seconds, and the plugin never sends a TTL to Enom, so a TTL
+  the host asks for is not applied and a TTL of zero in a record the host sends back changes nothing.
+- The price list holds the one year period only.
 - Names that need an IDN code (punycode labels) are refused.
 
 ## Settings
@@ -64,21 +77,22 @@ Configured on the Integrations page after installing the plugin. The host builds
 | `api_key` | secret | yes | The API token of the same account. Stored encrypted by the host and never logged. |
 | `test_mode` | switch, on by default | no | Sends every call to Enom's test environment (`resellertest.enom.com`). Switch it off only with live credentials. |
 
-The address of the API is never a setting. The credentials travel in the query string, so the plugin sends them only to
+The address of the API is never a setting. The credentials travel in every request, so the plugin sends them only to
 `reseller.enom.com` or `resellertest.enom.com`, chosen by the test mode. Enom also requires the address of the panel in the
 account's list of allowed IP addresses (for the test environment, in the test account's own list).
 
 ## Security
 
-- Enom takes the login and the token in the query string. The request address is built in one place, handed to the host's
-  transport and dropped: it is never logged, never put in an exception, and an exception of the HTTP client is replaced by one
-  that names the command and the fault only.
+- The login and the token travel in the body of a POST request, never in the address, so the address of a request holds
+  nothing secret and the logs of the host's HTTP client cannot reveal them. They are never logged and never put in an
+  exception, and whatever the HTTP client or the host's pipeline throws is replaced by one exception that names the command
+  and the fault only. The connection test answers instead of throwing.
 - Answers are XML read with DTD processing prohibited, no resolver and a size cap.
 - A refusal is decided from Enom's numeric response numbers (by system, error and parameter digits) and registry return codes,
   never from Enom's text, which echoes what the caller sent. A temporary fault and every refusal the plugin does not recognise
   throw, so the host treats the operation as unfinished and retries it.
-- Secrets and contact details print masked: the account record, the contact, the transfer request, the forwarding rules and
-  the WHOIS record override their printed form, and the tests check it.
+- Secrets and contact details print masked: the account record, the contact, the transfer order and the forwarding rules
+  override their printed form, and the tests check it.
 
 ## Install
 
@@ -151,8 +165,8 @@ shows sample answers only for success, so these are the parts to confirm with a 
   describes (system digit, error digits, parameter digits), and carry `ErrCount` and `Done` like every answer. The
   classification of a refusal (domain not held, bad credentials, no funds, rejected nameserver, contact, record or
   authorization code, policy) rests on that layout. An answer the rules do not recognise throws, so a wrong guess fails safe.
-- The contact answer writes the registrant fields behind the prefix `Registrant`, as the WHOIS answer does (`RegistrantFName`,
-  `RegistrantLName`, `RegistrantEmailAddress`); the plugin also accepts them without the prefix.
+- The contact answer writes the registrant fields behind the prefix `Registrant` (`RegistrantFirstName`,
+  `RegistrantLastName`, `RegistrantEmailAddress`), as the reference's example of the answer shows.
 - The auto renew flag is read from `auto-renew`, as the shown answer writes it, or from `RenewName`, as the field list does.
 - Dates carry no time zone and are read as UTC; the one day tolerance of the renewal check covers a mismatch between commands.
 - A domain registered at the test environment answers `GetDomainInfo` with the registration status `Registered` at once. Orders
@@ -161,12 +175,19 @@ shows sample answers only for success, so these are the parts to confirm with a 
 - Enom's host records accept the types A, AAAA, CNAME, MX and TXT written through `SetHosts`, and keep URL, FRAME and MXE
   records the plugin writes back untouched.
 - The API token is the `pw` parameter, and the account's IP allow list contains the panel's address.
+- `interface.asp` takes a POST with a form body, the credentials and the other parameters included. Enom's reference
+  writes the query string form only; the plugin sends the form because a query string ends up in logs of the host's HTTP
+  client, and the billing integrations that are in common use send the same form.
+- `GetRegistrationStatus` answers `Processing` for a registration the account has accepted and not finished, and either
+  an error for a name outside the account or `Null`; the repeat of a registration relies on the first.
+- `PE_GetDomainPricing` lists the price the account pays in the `resellerprice` elements of each top level domain, and the
+  account is billed in US dollars; the reference does not name the currency.
 
 ## Brand assets
 
 The plugin icon, `src/Innovayse.Hostpanel.Plugins.Enom/assets/icon.svg`, is the official Enom logo as published in the header
 of enom.com (`wp-content/uploads/2022/11/Logo-NEW.svg`): its shapes and colours are unaltered, and only an accessible role and
-title were added. The logo includes the name of Enom's parent company because that is how Enom publishes it. The cover and
+title were added. A test takes those two additions out and compares the rest of the file with the SHA-256 of the official one. The logo includes the name of Enom's parent company because that is how Enom publishes it. The cover and
 the screenshots in `screenshots/` are built from it (sources in `design/`) and show only generic example data. The Enom name and
 logo belong to their owners, are used to identify the integration only, and are not covered by the license of this repository.
 

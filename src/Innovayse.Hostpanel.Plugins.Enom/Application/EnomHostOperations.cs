@@ -8,10 +8,8 @@ namespace Innovayse.Hostpanel.Plugins.Enom.Application;
 
 /// <summary>
 /// The DNS records of a zone Enom hosts. Enom replaces a whole zone at a time, so every change reads the zone, changes
-/// the
-/// list and writes the list back. Records are found by type, host and value and never by an id, because Enom hands out
-/// new
-/// ids whenever it rewrites a zone, so an id the host kept would point at the wrong record.
+/// the list and writes the list back. Records are found by type, host and value and never by an id, because Enom hands
+/// out new ids whenever it rewrites a zone, so an id the host kept would point at the wrong record.
 /// </summary>
 internal sealed class EnomHostOperations
 {

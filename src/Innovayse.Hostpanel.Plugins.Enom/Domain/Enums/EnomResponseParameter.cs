@@ -3,14 +3,10 @@ namespace Innovayse.Hostpanel.Plugins.Enom.Domain.Enums;
 /// <summary>
 /// The parameter an Enom error is about, the last three digits of a response number. Only the parameters the plugin
 /// reacts to are listed, with Enom's own numbers; the contact field parameters, which are many, are covered by the
-/// range
-/// constants of <see cref="EnomResponseNumber"/>.
+/// range constants of <see cref="EnomResponseNumber"/>.
 /// </summary>
 internal enum EnomResponseParameter
 {
-    /// <summary>The error is about no particular parameter.</summary>
-    None = 0,
-
     /// <summary>The registrant contact as a whole.</summary>
     RegistrantContact = 145,
 

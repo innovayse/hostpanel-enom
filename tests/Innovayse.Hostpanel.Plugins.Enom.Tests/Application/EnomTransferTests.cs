@@ -7,7 +7,7 @@ using Innovayse.Hostpanel.Plugins.Enom.Tests.Support;
 namespace Innovayse.Hostpanel.Plugins.Enom.Tests.Application;
 
 /// <summary>Transfers in and out: what is refused, what is found, and how a transfer in is followed.</summary>
-public class EnomTransferTests
+public sealed class EnomTransferTests
 {
     /// <summary>Builds the context of a transfer in.</summary>
     /// <param name="harness">The harness.</param>
@@ -53,14 +53,12 @@ public class EnomTransferTests
 
         Assert.All(
             harness.Logger.Messages,
-            line => Assert.DoesNotContain("wrong-code",
-            line,
-            StringComparison.Ordinal));
+            line => Assert.DoesNotContain("wrong-code", line, StringComparison.Ordinal));
     }
 
     /// <summary>
-    /// A code the current registrar rejects is the refusal of an invalid code; an empty code is refused without a
-    /// request.
+    /// A code the current registrar rejects is the refusal of an invalid code; an empty code is refused without an
+    /// order.
     /// </summary>
     [Fact]
     public async Task Transfer_BadCode_IsRefusedAsAnInvalidCode()
@@ -76,18 +74,79 @@ public class EnomTransferTests
     }
 
     /// <summary>
-    /// A transfer that asks for privacy is refused without a request, because Enom sells privacy for a transfer at a
+    /// A transfer that asks for privacy is refused without an order, because Enom sells privacy for a transfer at a
     /// price the plugin cannot read.
     /// </summary>
     [Fact]
-    public async Task Transfer_WithPrivacy_IsRefusedWithoutAnyRequest()
+    public async Task Transfer_WithPrivacy_IsRefusedWithoutAnOrder()
     {
         var harness = new EnomHarness();
 
         var result = await harness.Plugin.TransferAsync(Transfer(harness, whoisPrivacy: true), CancellationToken.None);
 
         Assert.Equal(RegistrarRefusalReason.Other, result.Reason);
-        Assert.Empty(harness.Server.Requests);
+        Assert.Empty(harness.Server.TransferOrders);
+    }
+
+    /// <summary>
+    /// A contact Enom cannot take, and a contact with an organization, are refused as an invalid contact without an
+    /// order.
+    /// </summary>
+    [Fact]
+    public async Task Transfer_InvalidContact_IsRefusedWithoutAnOrder()
+    {
+        var harness = new EnomHarness();
+        var national = EnomHarness.Contact with { Phone = "0123456789" };
+        var company = EnomHarness.Contact with { Organization = "Example Ltd" };
+
+        var first = await harness.Plugin.TransferAsync(
+            Transfer(harness) with { Contact = national },
+            CancellationToken.None);
+        var second = await harness.Plugin.TransferAsync(
+            Transfer(harness) with { Contact = company },
+            CancellationToken.None);
+
+        Assert.Equal(RegistrarRefusalReason.ContactInvalid, first.Reason);
+        Assert.Equal(RegistrarRefusalReason.ContactInvalid, second.Reason);
+        Assert.Empty(harness.Server.TransferOrders);
+    }
+
+    /// <summary>
+    /// A repeat after a lost answer is already applied even when the host now sends an empty code, another contact or
+    /// asks for privacy, because the account is read before the input is judged.
+    /// </summary>
+    [Fact]
+    public async Task Transfer_RepeatWithChangedInput_IsAlreadyApplied()
+    {
+        var harness = new EnomHarness();
+        await harness.Plugin.TransferAsync(Transfer(harness), CancellationToken.None);
+        var changedContact = EnomHarness.Contact with { Phone = "0123456789" };
+
+        var emptyCode = await harness.Plugin.TransferAsync(Transfer(harness, " "), CancellationToken.None);
+        var otherContact = await harness.Plugin.TransferAsync(
+            Transfer(harness) with { Contact = changedContact },
+            CancellationToken.None);
+        var withPrivacy = await harness.Plugin.TransferAsync(
+            Transfer(harness, whoisPrivacy: true),
+            CancellationToken.None);
+
+        Assert.Equal(PanelOperationOutcome.AlreadyApplied, emptyCode.Outcome);
+        Assert.Equal(PanelOperationOutcome.AlreadyApplied, otherContact.Outcome);
+        Assert.Equal(PanelOperationOutcome.AlreadyApplied, withPrivacy.Outcome);
+        Assert.Single(harness.Server.TransferOrders);
+    }
+
+    /// <summary>A domain the account already holds is already applied whatever the host now sends.</summary>
+    [Fact]
+    public async Task Transfer_HeldDomainWithChangedInput_IsAlreadyApplied()
+    {
+        var harness = new EnomHarness();
+        harness.Server.Hold("moved.com");
+
+        var result = await harness.Plugin.TransferAsync(Transfer(harness, string.Empty), CancellationToken.None);
+
+        Assert.Equal(PanelOperationOutcome.AlreadyApplied, result.Outcome);
+        Assert.Empty(harness.Server.TransferOrders);
     }
 
     /// <summary>A domain the account already holds is a transfer that is complete.</summary>
@@ -167,8 +226,7 @@ public class EnomTransferTests
             new FakeEnomTransferOrder { Id = 1, Domain = "moved.com", Status = (EnomTransferStatus)42 });
 
         await Assert.ThrowsAsync<EnomApiException>(
-            () => harness.Plugin.CheckDomainActiveAsync(harness.On("moved.com"),
-            CancellationToken.None));
+            () => harness.Plugin.CheckDomainActiveAsync(harness.On("moved.com"), CancellationToken.None));
     }
 
     /// <summary>A transfer that is already complete cannot be cancelled.</summary>
@@ -204,19 +262,5 @@ public class EnomTransferTests
         Assert.False(held.Locked);
         Assert.Equal(2, held.AuthorizationMails);
         Assert.Equal(PanelOperationOutcome.NotSupported, code.Outcome);
-    }
-
-    /// <summary>The price list is not offered, and says so.</summary>
-    [Fact]
-    public async Task GetTldPricing_IsNotSupported()
-    {
-        var harness = new EnomHarness();
-
-        var result = await harness.Plugin.GetTldPricingAsync(
-            new RegistrarPricingContext(harness.Connection),
-            CancellationToken.None);
-
-        Assert.Equal(PanelOperationOutcome.NotSupported, result.Outcome);
-        Assert.Empty(harness.Server.Requests);
     }
 }

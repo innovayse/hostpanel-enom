@@ -62,11 +62,11 @@ internal sealed class EnomForwardingOperations
         }
 
         return await EnomSwitches.ApplyAsync(
-            async () => (
-                await _forwarding.GetForwardingAsync(
-                    target.Account,
-                    target.Name,
-                    ct)).Map(state => new EnomFlag(state.Enabled)),
+            async () =>
+            {
+                var state = await _forwarding.GetForwardingAsync(target.Account, target.Name, ct);
+                return state.Map(forwarding => new EnomFlag(forwarding.Enabled));
+            },
             () => context.Enabled
                 ? _services.EnableAsync(target.Account, target.Name, EnomService.EmailForwarding, ct)
                 : _services.DisableAsync(target.Account, target.Name, EnomService.EmailForwarding, ct),

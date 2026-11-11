@@ -5,8 +5,8 @@ using Microsoft.Extensions.Configuration;
 namespace Innovayse.Hostpanel.Plugins.Enom.Tests.Support;
 
 /// <summary>
-/// A plugin wired to a fake Enom, with the fixtures the tests share: the connection, a valid contact and the
-/// addressing of domains. Only the HTTP boundary and the logger are fakes; the plugin is the real one.
+/// A plugin wired to a fake Enom, with the fixtures the tests share: the connection, a valid contact and the addressing
+/// of domains. Only the HTTP boundary and the logger are fakes; the plugin is the real one.
 /// </summary>
 internal sealed class EnomHarness
 {

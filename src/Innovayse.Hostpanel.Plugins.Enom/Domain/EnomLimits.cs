@@ -22,10 +22,8 @@ internal static class EnomLimits
 
     /// <summary>
     /// How far apart two readings of one expiry may be and still be the same expiry. Enom writes dates without a time
-    /// zone
-    /// and different commands may use different zones, so the readings of one moment can differ by hours; a renewal
-    /// moves
-    /// the expiry by a year at least, so a whole day cannot hide one.
+    /// zone and different commands may use different zones, so the readings of one moment can differ by hours; a
+    /// renewal moves the expiry by a year at least, so a whole day cannot hide one.
     /// </summary>
     public static readonly TimeSpan ExpiryTolerance = TimeSpan.FromDays(1);
 }

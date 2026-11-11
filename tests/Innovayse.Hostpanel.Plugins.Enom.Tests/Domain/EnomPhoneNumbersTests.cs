@@ -3,7 +3,7 @@ using Innovayse.Hostpanel.Plugins.Enom.Domain;
 namespace Innovayse.Hostpanel.Plugins.Enom.Tests.Domain;
 
 /// <summary>The conversion of phone numbers to Enom's <c>+countrycode.number</c> shape.</summary>
-public class EnomPhoneNumbersTests
+public sealed class EnomPhoneNumbersTests
 {
     /// <summary>
     /// International numbers in the usual spellings convert, the country code found from the assigned codes.

@@ -1,6 +1,8 @@
 using Hostpanel.Sdk.Plugins.Enums;
 using Hostpanel.Sdk.Plugins.Registrar;
+using Innovayse.Hostpanel.Plugins.Enom.Application;
 using Innovayse.Hostpanel.Plugins.Enom.Tests.Support;
+using Microsoft.Extensions.Configuration;
 
 namespace Innovayse.Hostpanel.Plugins.Enom.Tests.Application;
 
@@ -8,7 +10,7 @@ namespace Innovayse.Hostpanel.Plugins.Enom.Tests.Application;
 /// The connection, contacts, privacy and the switches: what is answered for a missing configuration, a missing contact
 /// and the privacy service.
 /// </summary>
-public class EnomAccountTests
+public sealed class EnomAccountTests
 {
     /// <summary>
     /// A connection with no account id or no token refuses every operation as access denied and sends nothing.
@@ -74,6 +76,25 @@ public class EnomAccountTests
     }
 
     /// <summary>
+    /// Whatever the host's pipeline throws, an exception of a kind the plugin does not know included, the connection
+    /// test answers unreachable instead of throwing.
+    /// </summary>
+    [Fact]
+    public async Task TestConnection_PipelineThrowsAnyException_IsAnAnswer()
+    {
+        var plugin = new EnomRegistrar(
+            new FakePanelTransport(new ThrowingHandler(new InvalidOperationException("address refused"))),
+            new ConfigurationBuilder().Build(),
+            new RecordingLogger());
+
+        var result = await plugin.TestConnectionAsync(
+            new RegistrarTestConnectionContext(new EnomHarness().Connection),
+            CancellationToken.None);
+
+        Assert.Equal(PanelConnectionOutcome.Unreachable, result.Outcome);
+    }
+
+    /// <summary>
     /// The registrant contact is read in the host's shape, and a domain with no registrant is not found.
     /// </summary>
     [Fact]
@@ -105,6 +126,25 @@ public class EnomAccountTests
 
         var result = await harness.Plugin.SetContactAsync(
             new RegistrarContactContext(harness.Connection, EnomHarness.Domain("kept.com"), bad),
+            CancellationToken.None);
+
+        Assert.Equal(RegistrarRefusalReason.ContactInvalid, result.Reason);
+        Assert.Empty(harness.Server.Requests);
+    }
+
+    /// <summary>
+    /// A contact with an organization is refused as an invalid contact before Enom is asked, because Enom requires a
+    /// job title with an organization and the host's contact has none.
+    /// </summary>
+    [Fact]
+    public async Task SetContact_ContactWithAnOrganization_IsRefusedWithoutARequest()
+    {
+        var harness = new EnomHarness();
+        harness.Server.Hold("kept.com");
+        var company = EnomHarness.Contact with { Organization = "Example Ltd" };
+
+        var result = await harness.Plugin.SetContactAsync(
+            new RegistrarContactContext(harness.Connection, EnomHarness.Domain("kept.com"), company),
             CancellationToken.None);
 
         Assert.Equal(RegistrarRefusalReason.ContactInvalid, result.Reason);
@@ -176,26 +216,5 @@ public class EnomAccountTests
 
         Assert.Equal(PanelOperationOutcome.NotFound, result.Outcome);
         Assert.Empty(harness.Server.Requests);
-    }
-
-    /// <summary>
-    /// The WHOIS lookup answers the registrar, the registrant and the dates, and the registrant never prints.
-    /// </summary>
-    [Fact]
-    public async Task GetWhois_ReadsTheRecord()
-    {
-        var harness = new EnomHarness();
-        harness.Server.Hold("known.com");
-
-        var result = await harness.Plugin.GetWhoisAsync(
-            new RegistrarWhoisContext(harness.Connection, "known.com"),
-            CancellationToken.None);
-
-        var whois = result.Value;
-        Assert.NotNull(whois);
-        Assert.Equal("Fake Registrar", whois.Registrar);
-        Assert.Equal("Ada Lovelace", whois.Registrant);
-        Assert.Equal(FakeEnomServer.RegisteredAt, whois.CreatedAt);
-        Assert.DoesNotContain("Lovelace", whois.ToString(), StringComparison.Ordinal);
     }
 }

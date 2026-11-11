@@ -5,11 +5,8 @@ using Innovayse.Hostpanel.Plugins.Enom.Tests.Support;
 
 namespace Innovayse.Hostpanel.Plugins.Enom.Tests.Application;
 
-/// <summary>
-/// Nameservers, DNS records, e-mail forwarding and the DNS management switch: the rules that go beyond the contract
-/// checks.
-/// </summary>
-public class EnomZoneTests
+/// <summary>Nameservers, DNS records and e-mail forwarding: the rules that go beyond the contract checks.</summary>
+public sealed class EnomZoneTests
 {
     /// <summary>
     /// A list of nameservers with a name Enom cannot take, or too many, is refused without a request.
@@ -138,8 +135,7 @@ public class EnomZoneTests
         held.Hosts.Add(("SRV", "_sip", "sip.example.test", null));
 
         await Assert.ThrowsAsync<EnomApiException>(
-            () => harness.Plugin.GetDnsRecordsAsync(harness.On("kept.com"),
-            CancellationToken.None));
+            () => harness.Plugin.GetDnsRecordsAsync(harness.On("kept.com"), CancellationToken.None));
     }
 
     /// <summary>A mail record is written with its preference and a full name with the closing dot.</summary>
@@ -155,28 +151,6 @@ public class EnomZoneTests
             CancellationToken.None);
 
         Assert.Equal(new[] { ("MX", "@", "mail.example.test.", (int?)20) }, held.Hosts);
-    }
-
-    /// <summary>
-    /// Switching DNS management off on a zone Enom hosts is not supported, and on a zone it does not host it already is
-    /// off.
-    /// </summary>
-    [Fact]
-    public async Task SetDnsManagement_Off_DependsOnWhoHostsTheZone()
-    {
-        var harness = new EnomHarness();
-        var held = harness.Server.Hold("kept.com");
-
-        var hosted = await harness.Plugin.SetDnsManagementAsync(
-            harness.Flag("kept.com", false),
-            CancellationToken.None);
-        held.UsesEnomDns = false;
-        var elsewhere = await harness.Plugin.SetDnsManagementAsync(
-            harness.Flag("kept.com", false),
-            CancellationToken.None);
-
-        Assert.Equal(PanelOperationOutcome.NotSupported, hosted.Outcome);
-        Assert.Equal(PanelOperationOutcome.AlreadyApplied, elsewhere.Outcome);
     }
 
     /// <summary>

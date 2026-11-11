@@ -4,8 +4,7 @@ namespace Innovayse.Hostpanel.Plugins.Enom.Domain;
 
 /// <summary>
 /// One host record of a zone Enom hosts. Enom replaces a whole zone at a time, so the plugin always carries every
-/// record
-/// it read, the types it does not show the host included, and writes the same set back.
+/// record it read, the types it does not show the host included, and writes the same set back.
 /// </summary>
 /// <param name="Type">The record type.</param>
 /// <param name="Name">The host name relative to the zone; <c>@</c> is the zone itself.</param>
@@ -44,9 +43,8 @@ internal sealed record EnomHostRecord(EnomHostType Type, string Name, string Add
 
     /// <summary>
     /// Builds the form of the value that records are compared by. A trailing dot on a name does not change the name,
-    /// and
-    /// names, mail hosts and IPv6 addresses do not depend on capitals; the comparison is made case-insensitive for the
-    /// text type too, which is the safe side for finding a record to change.
+    /// and names, mail hosts and IPv6 addresses do not depend on capitals; the comparison is made case-insensitive for
+    /// the text type too, which is the safe side for finding a record to change.
     /// </summary>
     /// <returns>The value without surrounding white space and, for a name, without a trailing dot.</returns>
     private string AddressKey()

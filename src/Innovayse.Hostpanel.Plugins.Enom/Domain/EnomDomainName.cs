@@ -4,11 +4,9 @@ namespace Innovayse.Hostpanel.Plugins.Enom.Domain;
 
 /// <summary>
 /// A domain name as Enom addresses it: the second level label and the top level domain, in lower case. Enom takes the
-/// two
-/// parts as separate parameters, so the split happens once, here, at the first dot. Only names made of ASCII letters,
-/// digits and hyphens are accepted; a punycode label is refused because Enom wants an IDN code for it that the plugin
-/// does
-/// not send.
+/// two parts as separate parameters, so the split happens once, here, at the first dot. Only names made of ASCII
+/// letters, digits and hyphens are accepted; a punycode label is refused because Enom wants an IDN code for it that the
+/// plugin does not send.
 /// </summary>
 internal sealed record EnomDomainName
 {

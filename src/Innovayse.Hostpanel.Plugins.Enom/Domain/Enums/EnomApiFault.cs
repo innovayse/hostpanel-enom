@@ -28,4 +28,9 @@ internal enum EnomApiFault
 
     /// <summary>A field of the answer holds a value outside what the plugin understands.</summary>
     UnknownValue = 8,
+
+    /// <summary>
+    /// Enom refused a step that had to follow work it already did, so the plugin cannot report the work as complete.
+    /// </summary>
+    FollowUpRefused = 9,
 }

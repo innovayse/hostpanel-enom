@@ -1,20 +1,19 @@
 using Hostpanel.Sdk.Plugins.Enums;
 using Hostpanel.Sdk.Plugins.Registrar;
 using Hostpanel.Sdk.Plugins.Results;
-using Innovayse.Hostpanel.Plugins.Enom.Application.Enums;
 using Innovayse.Hostpanel.Plugins.Enom.Application.Interfaces;
 using Innovayse.Hostpanel.Plugins.Enom.Domain;
 
 namespace Innovayse.Hostpanel.Plugins.Enom.Application;
 
-/// <summary>The registrant contact of a domain and its WHOIS record.</summary>
+/// <summary>The registrant contact of a domain.</summary>
 internal sealed class EnomContactOperations
 {
-    /// <summary>The calls to Enom about contacts and the WHOIS record.</summary>
+    /// <summary>The calls to Enom about contacts.</summary>
     private readonly IEnomContactApi _contacts;
 
     /// <summary>Initializes the operations.</summary>
-    /// <param name="contacts">The calls to Enom about contacts and the WHOIS record.</param>
+    /// <param name="contacts">The calls to Enom about contacts.</param>
     public EnomContactOperations(IEnomContactApi contacts)
     {
         _contacts = contacts;
@@ -83,33 +82,5 @@ internal sealed class EnomContactOperations
         return written.Succeeded(out var writeFailure)
             ? OperationResult<RegistrarRefusalReason>.Done()
             : EnomResults.Failure(writeFailure);
-    }
-
-    /// <summary>Looks up the WHOIS record of a name.</summary>
-    /// <param name="context">The account and the name.</param>
-    /// <param name="ct">Cancellation token.</param>
-    /// <returns>The record, not found when Enom has none for the name, or a refusal.</returns>
-    /// <exception cref="EnomApiException">
-    /// Enom could not be reached or answered something the plugin cannot act on.
-    /// </exception>
-    public async Task<ValueResult<RegistrarWhois, RegistrarRefusalReason>> GetWhoisAsync(
-        RegistrarWhoisContext context,
-        CancellationToken ct)
-    {
-        if (!EnomTargets.TryAccount(context.Connection, out var account))
-        {
-            return EnomResults.Fault<RegistrarWhois>(EnomTargetFault.NotConfigured);
-        }
-
-        if (!EnomDomainName.TryParse(context.DomainName, out var name))
-        {
-            return ValueResult<RegistrarWhois, RegistrarRefusalReason>.NotFound();
-        }
-
-        var answer = await _contacts.GetWhoisAsync(account, name, ct);
-        return answer.Succeeded(out var whois, out var failure)
-            ? ValueResult<RegistrarWhois, RegistrarRefusalReason>.Done(
-                new RegistrarWhois(whois.Registrar, whois.Registrant, whois.CreatedAt, whois.ExpiresAt))
-            : EnomResults.Failure<RegistrarWhois>(failure);
     }
 }

@@ -11,8 +11,7 @@ internal static class EnomCallingCodes
     public const int MaxLength = 3;
 
     /// <summary>Every assigned calling code, without a plus sign.</summary>
-    private static readonly HashSet<string> Codes =
-    [
+    private static readonly HashSet<string> Codes = [
         "1", "7",
         "20", "27", "30", "31", "32", "33", "34", "36", "39", "40", "41", "43", "44", "45", "46", "47", "48", "49",
         "51", "52", "53", "54", "55", "56", "57", "58", "60", "61", "62", "63", "64", "65", "66",

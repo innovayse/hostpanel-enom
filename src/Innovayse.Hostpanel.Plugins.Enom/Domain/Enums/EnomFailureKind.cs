@@ -2,8 +2,7 @@ namespace Innovayse.Hostpanel.Plugins.Enom.Domain.Enums;
 
 /// <summary>
 /// The final refusals the plugin recognises in an Enom error answer. Anything else Enom can say, a temporary fault or
-/// an
-/// answer the plugin cannot read, is not a kind: the plugin throws for it. Values start at 1; 0 is not a kind.
+/// an answer the plugin cannot read, is not a kind: the plugin throws for it. Values start at 1; 0 is not a kind.
 /// </summary>
 internal enum EnomFailureKind
 {

@@ -3,7 +3,7 @@ using Innovayse.Hostpanel.Plugins.Enom.Domain;
 namespace Innovayse.Hostpanel.Plugins.Enom.Tests.Domain;
 
 /// <summary>The contact value: comparison and what it prints.</summary>
-public class EnomContactDetailsTests
+public sealed class EnomContactDetailsTests
 {
     /// <summary>A contact with recognisable personal data.</summary>
     private static readonly EnomContactDetails Contact = new(
@@ -43,8 +43,7 @@ public class EnomContactDetailsTests
     {
         var printed = Contact.ToString();
 
-        string[] secrets =
-        [
+        string[] secrets = [
             "Ada", "Lovelace", "Analytical", "ada@example.test", "5550100", "Example Street", "Floor", "Example City",
             "Example State",
         ];

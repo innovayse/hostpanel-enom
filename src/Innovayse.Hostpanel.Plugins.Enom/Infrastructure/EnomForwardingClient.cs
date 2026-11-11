@@ -30,11 +30,7 @@ internal sealed class EnomForwardingClient : IEnomForwardingApi
             return EnomAnswer<EnomForwarding>.Failed(kind);
         }
 
-        var rules = envelope.Body.Sections(EnomElements.ForwardingRule)
-            .Select(
-                rule => new EnomForwardingRule(rule.RequiredText(EnomElements.Alias).ToLowerInvariant(),
-                rule.RequiredText(EnomElements.ForwardTo)))
-            .ToList();
+        var rules = envelope.Body.Sections(EnomElements.ForwardingRule).Select(ReadRule).ToList();
         return EnomAnswer<EnomForwarding>.Ok(
             new EnomForwarding(envelope.Body.RequiredFlag(EnomElements.EmailForwardingEnabled), rules));
     }
@@ -57,5 +53,15 @@ internal sealed class EnomForwardingClient : IEnomForwardingApi
 
         var envelope = await _transport.SendAsync(account, EnomCommand.Forwarding, query, ct);
         return envelope.Failure is { } kind ? EnomAnswer.Failed(kind) : EnomAnswer.Ok();
+    }
+
+    /// <summary>Reads one forwarding rule of the answer.</summary>
+    /// <param name="rule">The element of the rule.</param>
+    /// <returns>The rule, with the mailbox name in lower case.</returns>
+    private static EnomForwardingRule ReadRule(EnomReader rule)
+    {
+        return new EnomForwardingRule(
+            rule.RequiredText(EnomElements.Alias).ToLowerInvariant(),
+            rule.RequiredText(EnomElements.ForwardTo));
     }
 }

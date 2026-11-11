@@ -9,7 +9,10 @@ namespace Innovayse.Hostpanel.Plugins.Enom.Domain;
 /// <param name="Name">The domain name.</param>
 /// <param name="AuthorizationCode">The authorization (EPP) code from the current registrar. Secret.</param>
 /// <param name="Registrant">The registrant contact.</param>
-internal sealed record EnomTransferRequest(EnomDomainName Name, string AuthorizationCode, EnomContactDetails Registrant)
+internal sealed record EnomTransferPurchase(
+    EnomDomainName Name,
+    string AuthorizationCode,
+    EnomContactDetails Registrant)
 {
     /// <summary>Prints the record without the code, so the generated <c>ToString</c> never reveals it.</summary>
     /// <param name="builder">The builder the generated <c>ToString</c> is assembling.</param>

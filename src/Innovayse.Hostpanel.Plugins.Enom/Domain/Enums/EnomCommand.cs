@@ -39,9 +39,6 @@ internal enum EnomCommand
     /// <summary>Replaces a contact of a domain.</summary>
     Contacts = 12,
 
-    /// <summary>Reads the WHOIS record of a domain.</summary>
-    GetWhoisContact = 13,
-
     /// <summary>
     /// Reads the account balance and the number of domains; the cheapest call that needs valid credentials.
     /// </summary>
@@ -81,4 +78,10 @@ internal enum EnomCommand
     /// Synchronises the authorization key of a domain with the registry and mails it to the registrant.
     /// </summary>
     SynchAuthInfo = 25,
+
+    /// <summary>Reads whether a domain is registered, still being registered or only hosted.</summary>
+    GetRegistrationStatus = 26,
+
+    /// <summary>Reads the prices the account pays for every top level domain.</summary>
+    PeGetDomainPricing = 27,
 }

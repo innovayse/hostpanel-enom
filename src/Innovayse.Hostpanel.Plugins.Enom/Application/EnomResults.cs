@@ -7,8 +7,7 @@ namespace Innovayse.Hostpanel.Plugins.Enom.Application;
 
 /// <summary>
 /// Builds the host's results out of Enom's recognised refusals, in one place. A domain the account does not hold is a
-/// not
-/// found answer; every other refusal is a refusal with a reason in the host's terms, never Enom's text.
+/// not found answer; every other refusal is a refusal with a reason in the host's terms, never Enom's text.
 /// </summary>
 internal static class EnomResults
 {

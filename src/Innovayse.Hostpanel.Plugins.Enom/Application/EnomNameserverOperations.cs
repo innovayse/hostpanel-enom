@@ -6,7 +6,7 @@ using Innovayse.Hostpanel.Plugins.Enom.Domain;
 
 namespace Innovayse.Hostpanel.Plugins.Enom.Application;
 
-/// <summary>The nameservers of a domain, and the switch that makes Enom host its zone.</summary>
+/// <summary>The nameservers of a domain.</summary>
 internal sealed class EnomNameserverOperations
 {
     /// <summary>The calls to Enom about nameservers.</summary>
@@ -63,50 +63,6 @@ internal sealed class EnomNameserverOperations
         }
 
         var written = await _nameservers.SetNameserversAsync(target.Account, target.Name, wanted, ct);
-        return written.Succeeded(out var writeFailure)
-            ? OperationResult<RegistrarRefusalReason>.Done()
-            : EnomResults.Failure(writeFailure);
-    }
-
-    /// <summary>Switches DNS management: whether Enom hosts the zone of the domain.</summary>
-    /// <param name="context">The account, the domain and the wanted state.</param>
-    /// <param name="ct">Cancellation token.</param>
-    /// <returns>
-    /// Done or already applied for the switch on, already applied for the switch off on a domain Enom does not host,
-    /// not
-    /// supported for the switch off on a domain Enom hosts (Enom has no separate off: the host must name the
-    /// nameservers
-    /// the domain moves to), not found or a refusal.
-    /// </returns>
-    /// <exception cref="EnomApiException">
-    /// Enom could not be reached or answered something the plugin cannot act on.
-    /// </exception>
-    public async Task<OperationResult<RegistrarRefusalReason>> SetDnsManagementAsync(
-        RegistrarFlagContext context,
-        CancellationToken ct)
-    {
-        if (!EnomTargets.TryResolve(context.Connection, context.Domain, out var target, out var fault))
-        {
-            return EnomResults.Fault(fault);
-        }
-
-        var current = await _nameservers.GetNameserversAsync(target.Account, target.Name, ct);
-        if (!current.Succeeded(out var held, out var readFailure))
-        {
-            return EnomResults.Failure(readFailure);
-        }
-
-        if (held.UsesEnomDns == context.Enabled)
-        {
-            return OperationResult<RegistrarRefusalReason>.AlreadyDone();
-        }
-
-        if (!context.Enabled)
-        {
-            return OperationResult<RegistrarRefusalReason>.NotSupported();
-        }
-
-        var written = await _nameservers.UseEnomNameserversAsync(target.Account, target.Name, ct);
         return written.Succeeded(out var writeFailure)
             ? OperationResult<RegistrarRefusalReason>.Done()
             : EnomResults.Failure(writeFailure);

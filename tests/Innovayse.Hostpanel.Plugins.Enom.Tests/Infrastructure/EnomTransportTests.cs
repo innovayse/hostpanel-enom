@@ -10,16 +10,16 @@ namespace Innovayse.Hostpanel.Plugins.Enom.Tests.Infrastructure;
 
 /// <summary>
 /// How the plugin talks to Enom: which address it uses, where the credentials go, how answers are read, and what a
-/// failure
-/// reveals. Every test runs the real plugin against the fake Enom behind the HTTP boundary.
+/// failure reveals. Every test runs the real plugin against the fake Enom behind the HTTP boundary.
 /// </summary>
-public class EnomTransportTests
+public sealed class EnomTransportTests
 {
     /// <summary>
-    /// The credentials travel only in the query string, and a test mode connection reaches only Enom's test host.
+    /// The credentials travel only in the body of a POST request, never in the address, and a test mode connection
+    /// reaches only Enom's test host.
     /// </summary>
     [Fact]
-    public async Task Request_InTestMode_GoesToTheTestHostWithCredentialsInTheQuery()
+    public async Task Request_InTestMode_GoesToTheTestHostWithCredentialsInTheBody()
     {
         var harness = new EnomHarness();
 
@@ -30,7 +30,9 @@ public class EnomTransportTests
         var request = Assert.Single(harness.Server.Requests);
         Assert.Equal("resellertest.enom.com", request.Host);
         Assert.Equal("/interface.asp", request.Path);
-        Assert.Equal(HttpMethod.Get, request.Method);
+        Assert.Equal(HttpMethod.Post, request.Method);
+        Assert.Equal(string.Empty, request.Address.Query);
+        AssertNoSecrets(request.Address.ToString());
         Assert.Equal(FakeEnomServer.Uid, request.Query["uid"]);
         Assert.Equal(FakeEnomServer.Token, request.Query["pw"]);
         Assert.Equal("xml", request.Query["responsetype"]);
@@ -149,9 +151,7 @@ public class EnomTransportTests
         AssertNoSecrets(exception.Message);
         Assert.All(
             harness.Logger.Messages,
-            line => Assert.DoesNotContain("the-caller-text",
-            line,
-            StringComparison.Ordinal));
+            line => Assert.DoesNotContain("the-caller-text", line, StringComparison.Ordinal));
     }
 
     /// <summary>A temporary fault of Enom throws as transient, so the host retries.</summary>
@@ -172,18 +172,28 @@ public class EnomTransportTests
     }
 
     /// <summary>
-    /// A failure of the connection throws an exception that carries neither the request address nor the inner message.
+    /// Whatever the pipeline throws, a refused connection, an I/O fault or an exception of a kind the plugin does not
+    /// know, the plugin throws one exception that carries neither the request address nor the inner message.
     /// </summary>
-    [Fact]
-    public async Task Connection_Failure_ThrowsWithoutTheAddress()
+    /// <param name="kind">Which exception the pipeline throws: 0 for a connection, 1 for I/O, 2 for any other.</param>
+    [Theory]
+    [InlineData(0)]
+    [InlineData(1)]
+    [InlineData(2)]
+    public async Task Connection_AnyFailure_ThrowsWithoutTheAddress(int kind)
     {
-        var message = "Connection refused for https://reseller.enom.com/interface.asp?uid="
+        var message = "Failure for https://reseller.enom.com/interface.asp?uid="
             + FakeEnomServer.Uid
             + "&pw="
             + FakeEnomServer.Token;
-        var handler = new ThrowingHandler(new HttpRequestException(message));
+        Exception failure = kind switch
+        {
+            0 => new HttpRequestException(message),
+            1 => new IOException(message),
+            _ => new InvalidOperationException(message),
+        };
         var plugin = new EnomRegistrar(
-            new FakePanelTransport(handler),
+            new FakePanelTransport(new ThrowingHandler(failure)),
             new ConfigurationBuilder().Build(),
             new RecordingLogger());
         var connection = new RegistrarConnection(FakeEnomServer.Uid, FakeEnomServer.Token, null, null, false);
@@ -227,9 +237,7 @@ public class EnomTransportTests
         Assert.All(harness.Logger.Messages, AssertNoSecrets);
         Assert.All(
             harness.Logger.Messages,
-            line => Assert.DoesNotContain("enom.com",
-            line,
-            StringComparison.OrdinalIgnoreCase));
+            line => Assert.DoesNotContain("enom.com", line, StringComparison.OrdinalIgnoreCase));
     }
 
     /// <summary>The account prints without its id and token.</summary>

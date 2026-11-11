@@ -6,8 +6,7 @@ namespace Innovayse.Hostpanel.Plugins.Enom.Domain;
 /// Decides what an Enom error answer means. It reads only numbers: Enom's six digit response numbers by their parts and
 /// the registry return code. It never reads the error text, because the text echoes what the caller sent and so can be
 /// made to say anything. An answer that none of these rules recognises is not a refusal the plugin may report; the
-/// caller
-/// throws for it.
+/// caller throws for it.
 /// </summary>
 internal static class EnomFailures
 {

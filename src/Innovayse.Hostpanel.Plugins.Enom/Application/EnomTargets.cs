@@ -8,10 +8,8 @@ namespace Innovayse.Hostpanel.Plugins.Enom.Application;
 
 /// <summary>
 /// Turns what the host sends into what the plugin works with: the Enom account out of the connection and the Enom
-/// domain
-/// name out of the host's name. The endpoint is chosen by the connection's test mode alone; an address the admin saved
-/// is
-/// never used, because the credentials travel in the query string and must only ever reach Enom's own two hosts.
+/// domain name out of the host's name. The endpoint is chosen by the connection's test mode alone; an address the admin
+/// saved is never used, because the credentials must only ever reach Enom's own two hosts.
 /// </summary>
 internal static class EnomTargets
 {

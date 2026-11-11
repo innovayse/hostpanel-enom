@@ -1,29 +1,19 @@
 namespace Innovayse.Hostpanel.Plugins.Enom.Infrastructure.Configuration;
 
 /// <summary>
-/// The names of a contact's fields. Enom writes them behind a prefix such as <c>Registrant</c> in requests and in the
-/// WHOIS
-/// answer, and some answers write them bare; the reader tries both, and the writer sends the prefixed names.
+/// The names of a contact's fields. Enom's reference writes them behind the prefix <c>Registrant</c> both in the
+/// commands that set a contact and in the contacts answer, so one set of names serves reading and writing.
 /// </summary>
 internal static class EnomContactFields
 {
-    /// <summary>The first name, as a request writes it.</summary>
+    /// <summary>The first name.</summary>
     public const string FirstName = "FirstName";
 
-    /// <summary>The first name, as the contact and WHOIS answers write it.</summary>
-    public const string FirstNameShort = "FName";
-
-    /// <summary>The last name, as a request writes it.</summary>
+    /// <summary>The last name.</summary>
     public const string LastName = "LastName";
 
-    /// <summary>The last name, as the contact and WHOIS answers write it.</summary>
-    public const string LastNameShort = "LName";
-
-    /// <summary>The organization, as a request writes it.</summary>
+    /// <summary>The organization.</summary>
     public const string OrganizationName = "OrganizationName";
-
-    /// <summary>The organization, as the WHOIS answer writes it.</summary>
-    public const string Organization = "Organization";
 
     /// <summary>The first address line.</summary>
     public const string Address1 = "Address1";

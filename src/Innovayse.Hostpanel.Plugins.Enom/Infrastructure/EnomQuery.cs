@@ -1,10 +1,11 @@
 using System.Globalization;
+using System.Text;
 
 namespace Innovayse.Hostpanel.Plugins.Enom.Infrastructure;
 
 /// <summary>
-/// The parameters of one Enom request. Enom reads everything, the credentials included, from the query string, so the
-/// printed form of this type names no parameter: nothing that formats it can leak a value.
+/// The parameters of one Enom request. They include the credentials, so the printed form of this type names no
+/// parameter: nothing that formats it can leak a value.
 /// </summary>
 internal sealed class EnomQuery
 {
@@ -13,6 +14,9 @@ internal sealed class EnomQuery
 
     /// <summary>The text Enom reads as off in a switch parameter.</summary>
     private const string Off = "0";
+
+    /// <summary>The media type of a form body.</summary>
+    private const string FormMediaType = "application/x-www-form-urlencoded";
 
     /// <summary>The parameters, in the order they were added.</summary>
     private readonly List<KeyValuePair<string, string>> _pairs = [];
@@ -65,13 +69,14 @@ internal sealed class EnomQuery
         return this;
     }
 
-    /// <summary>Builds the query string with every name and value escaped.</summary>
-    /// <returns>The query string without a leading question mark.</returns>
-    public string ToQueryString()
+    /// <summary>Builds the body of a form post, with every name and value escaped.</summary>
+    /// <returns>The form content; the caller disposes it, or hands it to a request that does.</returns>
+    public StringContent ToFormContent()
     {
-        return string.Join(
+        var body = string.Join(
             '&',
             _pairs.Select(pair => $"{Uri.EscapeDataString(pair.Key)}={Uri.EscapeDataString(pair.Value)}"));
+        return new StringContent(body, Encoding.UTF8, FormMediaType);
     }
 
     /// <summary>Prints the type name and nothing of the parameters.</summary>

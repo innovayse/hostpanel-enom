@@ -26,8 +26,7 @@ internal static class EnomHostMapper
     /// <param name="converted">The host record, set when this returns <see langword="true"/>.</param>
     /// <returns>
     /// <see langword="true"/> for a record of a type Enom's host records can hold, with a host name and a value; the
-    /// types
-    /// NS and SRV are not host records at Enom and give <see langword="false"/>, as does a blank host or value.
+    /// types NS and SRV are not host records at Enom and give <see langword="false"/>, as does a blank host or value.
     /// </returns>
     public static bool TryToEnom(RegistrarDnsRecord record, [NotNullWhen(true)] out EnomHostRecord? converted)
     {

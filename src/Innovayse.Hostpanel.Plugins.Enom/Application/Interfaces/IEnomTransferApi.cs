@@ -7,13 +7,13 @@ internal interface IEnomTransferApi
 {
     /// <summary>Creates an order that transfers a domain in.</summary>
     /// <param name="account">The reseller account.</param>
-    /// <param name="request">What to transfer.</param>
+    /// <param name="transfer">What to transfer.</param>
     /// <param name="ct">Cancellation token.</param>
     /// <returns>Success or the recognised refusal.</returns>
     /// <exception cref="EnomApiException">
     /// Enom could not be reached or answered something the plugin cannot act on.
     /// </exception>
-    Task<EnomAnswer> CreateAsync(EnomAccount account, EnomTransferRequest request, CancellationToken ct);
+    Task<EnomAnswer> CreateAsync(EnomAccount account, EnomTransferPurchase transfer, CancellationToken ct);
 
     /// <summary>Lists the transfer orders of a domain, in any order.</summary>
     /// <param name="account">The reseller account.</param>

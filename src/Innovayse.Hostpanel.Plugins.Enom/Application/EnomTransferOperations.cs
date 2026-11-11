@@ -50,48 +50,34 @@ internal sealed class EnomTransferOperations
             return Refused(RegistrarRefusalReason.DomainUnavailable);
         }
 
+        // What the account holds is read before the input is judged: a repeat of a transfer that went through must
+        // answer already applied even when the host now sends an empty code or another contact.
+        var earlier = await FindEarlierTransferAsync(account, name, ct);
+        if (earlier is not null)
+        {
+            return earlier;
+        }
+
         if (string.IsNullOrWhiteSpace(context.EppCode))
         {
             return Refused(RegistrarRefusalReason.EppCodeInvalid);
         }
 
         // Enom sells its privacy service for a transfer only at a price the plugin cannot read, so the request is
-        // refused
-        // instead of being carried out without what it asked for.
-        if (context.WhoisPrivacy || !EnomContactMapper.TryToEnom(context.Contact, out var registrant))
+        // refused instead of being carried out without what it asked for.
+        if (context.WhoisPrivacy)
         {
-            return Refused(context.WhoisPrivacy ? RegistrarRefusalReason.Other : RegistrarRefusalReason.ContactInvalid);
+            return Refused(RegistrarRefusalReason.Other);
         }
 
-        var held = await _domains.GetInfoAsync(account, name, ct);
-        if (held.Succeeded(out var info, out var heldFailure))
+        if (!EnomContactMapper.TryToEnom(context.Contact, out var registrant))
         {
-            return ValueResult<RegistrarOrder, RegistrarRefusalReason>.AlreadyDone(
-                new RegistrarOrder(name.Full, info.ExpiresAt, false));
-        }
-
-        if (heldFailure != EnomFailureKind.DomainNotHeld)
-        {
-            return EnomResults.Failure<RegistrarOrder>(heldFailure, RegistrarRefusalReason.TransferNotAllowed);
-        }
-
-        var listed = await _transfers.GetOrdersAsync(account, name, ct);
-        if (listed.Succeeded(out var orders, out var listFailure))
-        {
-            if (orders.Any(order => IsInProgress(order.Status) || order.Status == EnomTransferStatus.Complete))
-            {
-                return ValueResult<RegistrarOrder, RegistrarRefusalReason>.AlreadyDone(
-                    new RegistrarOrder(name.Full, null, true));
-            }
-        }
-        else if (listFailure != EnomFailureKind.DomainNotHeld)
-        {
-            return EnomResults.Failure<RegistrarOrder>(listFailure, RegistrarRefusalReason.TransferNotAllowed);
+            return Refused(RegistrarRefusalReason.ContactInvalid);
         }
 
         var created = await _transfers.CreateAsync(
             account,
-            new EnomTransferRequest(name, context.EppCode.Trim(), registrant),
+            new EnomTransferPurchase(name, context.EppCode.Trim(), registrant),
             ct);
         return created.Succeeded(out var createFailure)
             ? ValueResult<RegistrarOrder, RegistrarRefusalReason>.Done(new RegistrarOrder(name.Full, null, true))
@@ -198,9 +184,10 @@ internal sealed class EnomTransferOperations
 
     /// <summary>
     /// Prepares an outgoing transfer: unlocks the domain and has Enom mail a fresh authorization code to the
-    /// registrant,
-    /// which is the only way Enom hands the code over. The mail is sent on every call, because a call that unlocked the
-    /// domain and then lost its answer must still end with the code on its way.
+    /// registrant, which is the only way Enom hands the code over. Enom offers no way to read whether a code was mailed
+    /// already or which one is valid, so the mail is sent on every call: a call that unlocked the domain and then lost
+    /// its answer must still end with the code on its way. A repeat therefore replaces the code of the earlier mail,
+    /// and only the latest mail holds a valid code.
     /// </summary>
     /// <param name="context">The account and the domain.</param>
     /// <param name="ct">Cancellation token.</param>
@@ -243,6 +230,47 @@ internal sealed class EnomTransferOperations
         return locked.Enabled
             ? OperationResult<RegistrarRefusalReason>.Done()
             : OperationResult<RegistrarRefusalReason>.AlreadyDone();
+    }
+
+    /// <summary>Finds what an earlier attempt to transfer a domain in left in the account.</summary>
+    /// <param name="account">The reseller account.</param>
+    /// <param name="name">The domain name.</param>
+    /// <param name="ct">Cancellation token.</param>
+    /// <returns>
+    /// The already applied order for a domain the account holds (finished) or a transfer under way or complete (still
+    /// polling), a refusal when Enom refused to tell, or <see langword="null"/> when there is no trace of a transfer.
+    /// </returns>
+    /// <exception cref="EnomApiException">
+    /// Enom could not be reached or answered something the plugin cannot act on.
+    /// </exception>
+    private async Task<ValueResult<RegistrarOrder, RegistrarRefusalReason>?> FindEarlierTransferAsync(
+        EnomAccount account,
+        EnomDomainName name,
+        CancellationToken ct)
+    {
+        var held = await _domains.GetInfoAsync(account, name, ct);
+        if (held.Succeeded(out var info, out var heldFailure))
+        {
+            return ValueResult<RegistrarOrder, RegistrarRefusalReason>.AlreadyDone(
+                new RegistrarOrder(name.Full, info.ExpiresAt, false));
+        }
+
+        if (heldFailure != EnomFailureKind.DomainNotHeld)
+        {
+            return EnomResults.Failure<RegistrarOrder>(heldFailure, RegistrarRefusalReason.TransferNotAllowed);
+        }
+
+        var listed = await _transfers.GetOrdersAsync(account, name, ct);
+        if (!listed.Succeeded(out var orders, out var listFailure))
+        {
+            return listFailure == EnomFailureKind.DomainNotHeld
+                ? null
+                : EnomResults.Failure<RegistrarOrder>(listFailure, RegistrarRefusalReason.TransferNotAllowed);
+        }
+
+        return orders.Any(order => IsInProgress(order.Status) || order.Status == EnomTransferStatus.Complete)
+            ? ValueResult<RegistrarOrder, RegistrarRefusalReason>.AlreadyDone(new RegistrarOrder(name.Full, null, true))
+            : null;
     }
 
     /// <summary>Builds the refusal of an order or a poll.</summary>

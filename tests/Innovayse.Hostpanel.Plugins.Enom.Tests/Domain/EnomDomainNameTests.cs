@@ -3,7 +3,7 @@ using Innovayse.Hostpanel.Plugins.Enom.Domain;
 namespace Innovayse.Hostpanel.Plugins.Enom.Tests.Domain;
 
 /// <summary>The domain name value: how it is read, split and refused.</summary>
-public class EnomDomainNameTests
+public sealed class EnomDomainNameTests
 {
     /// <summary>
     /// A name is split at its first dot, lower cased, and capitals, white space and a trailing dot are tolerated.

@@ -4,7 +4,7 @@ namespace Innovayse.Hostpanel.Plugins.Enom.Infrastructure.Configuration;
 
 /// <summary>
 /// The only two addresses the plugin sends requests to: Enom's reseller API in production and in its test environment.
-/// The credentials travel in the query string, so the address is never taken from a setting.
+/// The credentials travel in every request, so the address is never taken from a setting.
 /// </summary>
 internal static class EnomEndpoints
 {

@@ -1,6 +1,7 @@
 using Hostpanel.Sdk.Plugins.Enums;
 using Hostpanel.Sdk.Plugins.Registrar;
 using Innovayse.Hostpanel.Plugins.Enom.Domain;
+using Innovayse.Hostpanel.Plugins.Enom.Domain.Enums;
 using Innovayse.Hostpanel.Plugins.Enom.Tests.Support;
 
 namespace Innovayse.Hostpanel.Plugins.Enom.Tests.Application;
@@ -8,7 +9,7 @@ namespace Innovayse.Hostpanel.Plugins.Enom.Tests.Application;
 /// <summary>
 /// Registering, renewing and checking domains: what is refused, what is found, and what is never sent.
 /// </summary>
-public class EnomRegisterTests
+public sealed class EnomRegisterTests
 {
     /// <summary>A name that is taken is refused as unavailable and nothing is bought.</summary>
     [Fact]
@@ -48,19 +49,39 @@ public class EnomRegisterTests
     }
 
     /// <summary>
-    /// A contact Enom cannot take, here a phone number with no country code, is refused before Enom is asked.
+    /// A contact Enom cannot take, here a phone number with no country code, is refused before anything is bought.
     /// </summary>
     [Fact]
-    public async Task Register_ContactWithANationalPhone_IsRefusedWithoutAnyRequest()
+    public async Task Register_ContactWithANationalPhone_IsRefusedWithoutAPurchase()
     {
         var harness = new EnomHarness();
-        var context = harness.Register(
-            "fresh.com") with { Contact = EnomHarness.Contact with { Phone = "0123456789" } };
+        var contact = EnomHarness.Contact with { Phone = "0123456789" };
 
-        var result = await harness.Plugin.RegisterAsync(context, CancellationToken.None);
+        var result = await harness.Plugin.RegisterAsync(
+            harness.Register("fresh.com") with { Contact = contact },
+            CancellationToken.None);
 
         Assert.Equal(RegistrarRefusalReason.ContactInvalid, result.Reason);
-        Assert.Empty(harness.Server.Requests);
+        Assert.Equal(0, harness.Server.Count("check"));
+        Assert.Equal(0, harness.Server.Count("purchase"));
+    }
+
+    /// <summary>
+    /// A contact with an organization is refused as an invalid contact, because Enom requires a job title with an
+    /// organization and the host's contact has none.
+    /// </summary>
+    [Fact]
+    public async Task Register_ContactWithAnOrganization_IsRefusedWithoutAPurchase()
+    {
+        var harness = new EnomHarness();
+        var contact = EnomHarness.Contact with { Organization = "Example Ltd" };
+
+        var result = await harness.Plugin.RegisterAsync(
+            harness.Register("fresh.com") with { Contact = contact },
+            CancellationToken.None);
+
+        Assert.Equal(RegistrarRefusalReason.ContactInvalid, result.Reason);
+        Assert.Equal(0, harness.Server.Count("purchase"));
     }
 
     /// <summary>
@@ -104,6 +125,90 @@ public class EnomRegisterTests
         Assert.Equal(0, harness.Server.Count("purchase"));
     }
 
+    /// <summary>
+    /// A repeat after a lost answer is already applied even when the host now sends other years or another contact,
+    /// because the account is read before the input is judged.
+    /// </summary>
+    [Fact]
+    public async Task Register_HeldDomainWithChangedInput_IsAlreadyApplied()
+    {
+        var harness = new EnomHarness();
+        harness.Server.Hold("kept.com");
+        var changed = harness.Register("kept.com") with
+        {
+            Years = 11,
+            Contact = EnomHarness.Contact with { Phone = "0123456789" },
+        };
+
+        var result = await harness.Plugin.RegisterAsync(changed, CancellationToken.None);
+
+        Assert.Equal(PanelOperationOutcome.AlreadyApplied, result.Outcome);
+        Assert.Equal(0, harness.Server.Count("purchase"));
+    }
+
+    /// <summary>A repeat of a registration that asked for privacy never buys the privacy service.</summary>
+    [Fact]
+    public async Task Register_HeldDomainWithPrivacyAsked_DoesNotBuyPrivacy()
+    {
+        var harness = new EnomHarness();
+        var held = harness.Server.Hold("kept.com");
+
+        var result = await harness.Plugin.RegisterAsync(
+            harness.Register("kept.com", whoisPrivacy: true),
+            CancellationToken.None);
+
+        Assert.Equal(PanelOperationOutcome.AlreadyApplied, result.Outcome);
+        Assert.False(held.PrivacyExists);
+        Assert.Equal(0, harness.Server.Count("purchaseservices"));
+        Assert.Equal(0, harness.Server.Count("getcontacts"));
+    }
+
+    /// <summary>
+    /// A registration that Enom has accepted but not finished is found by the repeat: it is already applied and still
+    /// needs polling, and nothing is bought.
+    /// </summary>
+    [Fact]
+    public async Task Register_PendingRegistration_IsAlreadyAppliedAndStillPolling()
+    {
+        var harness = new EnomHarness();
+        harness.Server.PendingRegistrations.Add("slow.com");
+
+        var result = await harness.Plugin.RegisterAsync(harness.Register("slow.com"), CancellationToken.None);
+
+        Assert.Equal(PanelOperationOutcome.AlreadyApplied, result.Outcome);
+        var order = result.Value;
+        Assert.NotNull(order);
+        Assert.Equal("slow.com", order.RegistrarRef);
+        Assert.True(order.RequiresPolling);
+        Assert.Equal(0, harness.Server.Count("check"));
+        Assert.Equal(0, harness.Server.Count("purchase"));
+    }
+
+    /// <summary>
+    /// A privacy service Enom refuses after the registration went through makes the plugin throw with the refusal kept,
+    /// because the registration cannot be reported as refused.
+    /// </summary>
+    [Fact]
+    public async Task Register_PrivacyRefusedAfterThePurchase_ThrowsWithTheRefusal()
+    {
+        var harness = new EnomHarness();
+        harness.Server.Intercept = request => request.Command == "GetContacts"
+            ? new FakeReply(
+                System.Net.HttpStatusCode.OK,
+                FakeEnomServer.Ok("<GetContacts><WPPSAllowed>0</WPPSAllowed></GetContacts>"))
+            : null;
+
+        var exception = await Assert.ThrowsAsync<EnomApiException>(
+            () => harness.Plugin.RegisterAsync(
+                harness.Register("fresh.com", whoisPrivacy: true),
+                CancellationToken.None));
+
+        Assert.Equal(EnomApiFault.FollowUpRefused, exception.Fault);
+        Assert.Equal(EnomFailureKind.ServiceNotOffered, exception.Refusal);
+        Assert.Contains(nameof(EnomFailureKind.ServiceNotOffered), exception.Message, StringComparison.Ordinal);
+        Assert.Contains("fresh.com", harness.Server.Domains.Keys);
+    }
+
     /// <summary>The purchase is never queued, locks the domain and sends the contact in Enom's shape.</summary>
     [Fact]
     public async Task Register_SendsARealTimeLockedOrderWithTheContact()
@@ -133,8 +238,7 @@ public class EnomRegisterTests
             : null;
 
         await Assert.ThrowsAsync<EnomApiException>(
-            () => harness.Plugin.RegisterAsync(harness.Register("fresh.com"),
-            CancellationToken.None));
+            () => harness.Plugin.RegisterAsync(harness.Register("fresh.com"), CancellationToken.None));
     }
 
     /// <summary>
@@ -145,13 +249,12 @@ public class EnomRegisterTests
     public async Task Register_UnknownRefusal_Throws()
     {
         var harness = new EnomHarness();
-        harness.Server.Intercept = request => request.Command == "Purchase" ? new FakeReply(
-            System.Net.HttpStatusCode.OK,
-            FakeEnomServer.Fail(299999)) : null;
+        harness.Server.Intercept = request => request.Command == "Purchase"
+            ? new FakeReply(System.Net.HttpStatusCode.OK, FakeEnomServer.Fail(299999))
+            : null;
 
         await Assert.ThrowsAsync<EnomApiException>(
-            () => harness.Plugin.RegisterAsync(harness.Register("fresh.com"),
-            CancellationToken.None));
+            () => harness.Plugin.RegisterAsync(harness.Register("fresh.com"), CancellationToken.None));
     }
 
     /// <summary>

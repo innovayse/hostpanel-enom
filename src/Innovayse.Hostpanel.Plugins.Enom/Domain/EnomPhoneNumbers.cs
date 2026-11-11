@@ -5,8 +5,8 @@ namespace Innovayse.Hostpanel.Plugins.Enom.Domain;
 
 /// <summary>
 /// Converts a phone number to the shape Enom requires, <c>+countrycode.number</c> with digits only. Only an
-/// international
-/// number can be converted: a national number says nothing of its country code, and the plugin does not invent one.
+/// international number can be converted: a national number says nothing of its country code, and the plugin does not
+/// invent one.
 /// </summary>
 internal static class EnomPhoneNumbers
 {

@@ -11,20 +11,12 @@ namespace Innovayse.Hostpanel.Plugins.Enom.Application;
 
 /// <summary>
 /// The Enom registrar plugin: it registers, transfers and renews domains at Enom, keeps their nameservers, contacts and
-/// switches, manages the DNS records and the e-mail forwarding Enom hosts, and looks up WHOIS records. It does not read
-/// the
-/// authorization code, because Enom mails it instead of revealing it, and it has no price list, because Enom prices
-/// every
-/// top level domain separately; both answer not supported. One plugin serves one Enom reseller account, which arrives
-/// in
-/// every call, so the plugin keeps no state between calls.
+/// switches, manages the DNS records and the e-mail forwarding Enom hosts, and reads the price list of the account. It
+/// does not read the authorization code, because Enom mails it instead of revealing it, so that answers not supported.
+/// One plugin serves one Enom reseller account, which arrives in every call, so the plugin keeps no state between
+/// calls.
 /// </summary>
-public sealed class EnomRegistrar
-    : RegistrarProviderBase,
-      IRegistrarOperationsPlugin,
-      IRegistrarEmailForwardingPlugin,
-      IRegistrarDnsManagementPlugin,
-      IRegistrarWhoisPlugin
+public sealed class EnomRegistrar : RegistrarProviderBase, IRegistrarOperationsPlugin, IRegistrarEmailForwardingPlugin
 {
     /// <summary>The plugin id as declared in plugin.json.</summary>
     public const string PluginId = "enom";
@@ -35,13 +27,13 @@ public sealed class EnomRegistrar
     /// <summary>The transfers.</summary>
     private readonly EnomTransferOperations _transfers;
 
-    /// <summary>The nameservers and the DNS management switch.</summary>
+    /// <summary>The nameservers.</summary>
     private readonly EnomNameserverOperations _nameservers;
 
     /// <summary>The DNS records.</summary>
     private readonly EnomHostOperations _hosts;
 
-    /// <summary>The contact and the WHOIS record.</summary>
+    /// <summary>The registrant contact.</summary>
     private readonly EnomContactOperations _contacts;
 
     /// <summary>The privacy service.</summary>
@@ -49,6 +41,9 @@ public sealed class EnomRegistrar
 
     /// <summary>The e-mail forwarding.</summary>
     private readonly EnomForwardingOperations _forwarding;
+
+    /// <summary>The price list.</summary>
+    private readonly EnomPricingOperations _pricing;
 
     /// <summary>Initializes the plugin; called by the plugin activator through this constructor.</summary>
     /// <param name="transport">The host's transport: the only way the plugin reaches the network.</param>
@@ -69,6 +64,7 @@ public sealed class EnomRegistrar
         _hosts = new EnomHostOperations(nameserverClient, new EnomHostClient(enom));
         _contacts = new EnomContactOperations(contactClient);
         _forwarding = new EnomForwardingOperations(nameserverClient, new EnomForwardingClient(enom), serviceClient);
+        _pricing = new EnomPricingOperations(new EnomPricingClient(enom));
     }
 
     /// <inheritdoc/>
@@ -220,7 +216,7 @@ public sealed class EnomRegistrar
         RegistrarPricingContext context,
         CancellationToken ct)
     {
-        return Task.FromResult(ValueResult<IReadOnlyList<RegistrarTldPricing>, RegistrarRefusalReason>.NotSupported());
+        return _pricing.GetTldPricingAsync(context, ct);
     }
 
     /// <inheritdoc/>
@@ -261,21 +257,5 @@ public sealed class EnomRegistrar
         CancellationToken ct)
     {
         return _forwarding.DeleteEmailForwardingRuleAsync(context, ct);
-    }
-
-    /// <inheritdoc/>
-    public Task<OperationResult<RegistrarRefusalReason>> SetDnsManagementAsync(
-        RegistrarFlagContext context,
-        CancellationToken ct)
-    {
-        return _nameservers.SetDnsManagementAsync(context, ct);
-    }
-
-    /// <inheritdoc/>
-    public Task<ValueResult<RegistrarWhois, RegistrarRefusalReason>> GetWhoisAsync(
-        RegistrarWhoisContext context,
-        CancellationToken ct)
-    {
-        return _contacts.GetWhoisAsync(context, ct);
     }
 }

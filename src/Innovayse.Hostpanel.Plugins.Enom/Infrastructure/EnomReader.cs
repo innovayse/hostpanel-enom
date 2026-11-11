@@ -7,8 +7,7 @@ namespace Innovayse.Hostpanel.Plugins.Enom.Infrastructure;
 
 /// <summary>
 /// Reads values out of an element of an Enom answer. Element names are compared without regard to case, because Enom
-/// does
-/// not write them the same way in every command. A value that is missing where the plugin needs one, or that holds
+/// does not write them the same way in every command. A value that is missing where the plugin needs one, or that holds
 /// something outside what the plugin understands, is an <see cref="EnomApiException"/>: the plugin does not guess.
 /// </summary>
 internal sealed class EnomReader
@@ -68,9 +67,10 @@ internal sealed class EnomReader
     /// <returns>A reader for each such element, in document order.</returns>
     public IReadOnlyList<EnomReader> Sections(string name)
     {
-        return _scope.Elements().Where(
-            child => Is(child,
-            name)).Select(child => new EnomReader(child, _command)).ToList();
+        return _scope.Elements()
+            .Where(child => Is(child, name))
+            .Select(child => new EnomReader(child, _command))
+            .ToList();
     }
 
     /// <summary>Reads the text of a child element.</summary>
@@ -167,6 +167,23 @@ internal sealed class EnomReader
         return Number(name) is { } value ? (int)Math.Min(value, int.MaxValue) : null;
     }
 
+    /// <summary>Reads a decimal amount child element, such as a price.</summary>
+    /// <param name="name">The element name.</param>
+    /// <returns>The amount, or <see langword="null"/> when there is no such element or it is empty.</returns>
+    /// <exception cref="EnomApiException">The element holds something that is not a plain decimal number.</exception>
+    public decimal? Amount(string name)
+    {
+        var text = Text(name);
+        if (text is null)
+        {
+            return null;
+        }
+
+        return decimal.TryParse(text, NumberStyles.AllowDecimalPoint, CultureInfo.InvariantCulture, out var value)
+            ? value
+            : throw new EnomApiException(EnomApiFault.UnknownValue, _command);
+    }
+
     /// <summary>Reads a date child element.</summary>
     /// <param name="name">The element name.</param>
     /// <returns>The moment, or <see langword="null"/> when there is no such element or it is empty.</returns>
@@ -200,9 +217,10 @@ internal sealed class EnomReader
     /// <returns>The trimmed texts of the elements, in document order.</returns>
     public IReadOnlyList<string> AllTexts(string name)
     {
-        return _scope.Descendants().Where(
-            element => Is(element,
-            name)).Select(element => element.Value.Trim()).ToList();
+        return _scope.Descendants()
+            .Where(element => Is(element, name))
+            .Select(element => element.Value.Trim())
+            .ToList();
     }
 
     /// <summary>Tells whether an element has a name, without regard to case.</summary>

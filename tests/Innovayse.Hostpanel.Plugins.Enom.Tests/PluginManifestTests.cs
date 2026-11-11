@@ -1,15 +1,27 @@
+using System.Security.Cryptography;
+using System.Text;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using Hostpanel.Sdk.Plugins.Enums;
 using Hostpanel.Sdk.Plugins.Manifest;
 using Hostpanel.Sdk.Plugins.Registrar;
 using Innovayse.Hostpanel.Plugins.Enom.Application;
+using Innovayse.Hostpanel.Plugins.Enom.Tests.Support;
 
 namespace Innovayse.Hostpanel.Plugins.Enom.Tests;
 
 /// <summary>The shipped <c>plugin.json</c>: it must read as the SDK's manifest and agree with the code.</summary>
-public class PluginManifestTests
+public sealed class PluginManifestTests
 {
+    /// <summary>The SHA-256 of the official Enom logo file, as the header of enom.com publishes it.</summary>
+    private const string OfficialLogoSha256 = "653fc2cd1e4195ef364ec2f59e734e967c7dd8570e317346afedd44c10412492";
+
+    /// <summary>
+    /// What the icon adds to the official file for accessibility: a role on the root element and a title right after
+    /// its opening tag.
+    /// </summary>
+    private const string AccessibleAdditions = " role=\"img\"><title>Enom</title>";
+
     /// <summary>The settings the host turns into the registrar connection of every call.</summary>
     private static readonly string[] ConnectionSettings = ["account_name", "api_key", "test_mode"];
 
@@ -25,10 +37,8 @@ public class PluginManifestTests
     /// <returns>The manifest.</returns>
     private static PluginManifest Load()
     {
-        var text = File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "plugin.json"));
-        return JsonSerializer.Deserialize<PluginManifest>(
-            text,
-            Options) ?? throw new InvalidOperationException("The manifest is empty.");
+        return JsonSerializer.Deserialize<PluginManifest>(RepositoryFiles.ShippedManifestText(), Options)
+            ?? throw new InvalidOperationException("The manifest is empty.");
     }
 
     /// <summary>The manifest declares version 2, a registrar plugin, and the plugin id.</summary>
@@ -67,7 +77,7 @@ public class PluginManifestTests
         Assert.Equal(
             manifest.Capabilities.Contains(PluginCapabilities.RegistrarWhois),
             typeof(IRegistrarWhoisPlugin).IsAssignableFrom(type));
-        Assert.Equal(4, manifest.Capabilities.Count);
+        Assert.Equal(2, manifest.Capabilities.Count);
     }
 
     /// <summary>The plugin compiles against the SDK that has the registrar contract, 3.6 or later.</summary>
@@ -124,8 +134,7 @@ public class PluginManifestTests
                 texts.Keys.OrderBy(k => k, StringComparer.Ordinal).ToArray());
             Assert.All(
                 texts.Values,
-                text => Assert.False(string.IsNullOrWhiteSpace(text),
-                $"A text of locale {name} is empty."));
+                text => Assert.False(string.IsNullOrWhiteSpace(text), $"A text of locale {name} is empty."));
         }
     }
 
@@ -153,10 +162,26 @@ public class PluginManifestTests
         var icon = Load().Icon;
 
         Assert.Equal("assets/icon.svg", icon);
-        var svg = File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "assets", "icon.svg"));
+        var svg = RepositoryFiles.ShippedIconText();
         Assert.Contains("<title>Enom</title>", svg, StringComparison.Ordinal);
         Assert.Contains("role=\"img\"", svg, StringComparison.Ordinal);
         Assert.DoesNotContain("<script", svg, StringComparison.OrdinalIgnoreCase);
         Assert.DoesNotContain("href=", svg, StringComparison.OrdinalIgnoreCase);
+    }
+
+    /// <summary>
+    /// Apart from the role and the title added for accessibility, the icon is the official Enom logo byte for byte, so
+    /// every path and fill is the published one.
+    /// </summary>
+    [Fact]
+    public void Manifest_IconEqualsTheOfficialLogoApartFromTheAccessibleTitle()
+    {
+        var svg = RepositoryFiles.ShippedIconText();
+
+        var official = svg.Replace(AccessibleAdditions, ">", StringComparison.Ordinal);
+
+        Assert.NotEqual(svg, official);
+        var hash = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(official))).ToLowerInvariant();
+        Assert.Equal(OfficialLogoSha256, hash);
     }
 }

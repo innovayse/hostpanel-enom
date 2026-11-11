@@ -3,7 +3,7 @@ using Innovayse.Hostpanel.Plugins.Enom.Domain;
 namespace Innovayse.Hostpanel.Plugins.Enom.Tests.Domain;
 
 /// <summary>The dates Enom writes, read as UTC.</summary>
-public class EnomDatesTests
+public sealed class EnomDatesTests
 {
     /// <summary>Every shape Enom writes is read.</summary>
     /// <param name="text">The date as Enom writes it.</param>

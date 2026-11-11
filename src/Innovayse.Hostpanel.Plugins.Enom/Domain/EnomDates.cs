@@ -10,11 +10,9 @@ internal static class EnomDates
 {
     /// <summary>
     /// The shapes Enom writes dates in: month first with a twelve hour clock, as in the expiry of a domain, and the ISO
-    /// like
-    /// shapes of its order answers and registry dates.
+    /// like shapes of its order answers and registry dates.
     /// </summary>
-    private static readonly string[] Formats =
-    [
+    private static readonly string[] Formats = [
         "M/d/yyyy h:mm:ss tt",
         "M/d/yyyy h:mm tt",
         "M/d/yyyy",

@@ -5,7 +5,7 @@ using Innovayse.Hostpanel.Plugins.Enom.Infrastructure.Configuration;
 
 namespace Innovayse.Hostpanel.Plugins.Enom.Infrastructure;
 
-/// <summary>Talks to Enom about the contacts and the WHOIS record of a domain.</summary>
+/// <summary>Talks to Enom about the contacts of a domain.</summary>
 internal sealed class EnomContactClient : IEnomContactApi
 {
     /// <summary>Sends the commands.</summary>
@@ -53,42 +53,14 @@ internal sealed class EnomContactClient : IEnomContactApi
         return envelope.Failure is { } kind ? EnomAnswer.Failed(kind) : EnomAnswer.Ok();
     }
 
-    /// <inheritdoc/>
-    public async Task<EnomAnswer<EnomWhois>> GetWhoisAsync(
-        EnomAccount account,
-        EnomDomainName name,
-        CancellationToken ct)
-    {
-        var envelope = await _transport.SendAsync(account, EnomCommand.GetWhoisContact, EnomQueries.For(name), ct);
-        if (envelope.Failure is { } kind)
-        {
-            return EnomAnswer<EnomWhois>.Failed(kind);
-        }
-
-        var body = envelope.Body;
-        var contact = ReadContact(body);
-        var registrant = contact?.Organization
-            ?? (contact is null ? null : $"{contact.FirstName} {contact.LastName}".Trim())
-            ?? throw new EnomApiException(EnomApiFault.Malformed, EnomCommand.GetWhoisContact);
-        return EnomAnswer<EnomWhois>.Ok(new EnomWhois(
-            body.RequiredText(EnomElements.Registrar),
-            registrant,
-            body.RequiredDate(EnomElements.CreatedDate),
-            body.RequiredDate(EnomElements.ExpirationDate)));
-    }
-
-    /// <summary>
-    /// Reads a registrant contact. The members are written behind the prefix <c>Registrant</c> in the WHOIS answer and
-    /// bare in
-    /// the contact answer's samples, so both are tried. A section with no name and no e-mail address holds no contact.
-    /// </summary>
+    /// <summary>Reads a registrant contact. A section with no name and no e-mail address holds no contact.</summary>
     /// <param name="scope">The element that holds the contact fields.</param>
     /// <returns>The contact, or <see langword="null"/> when the section holds none.</returns>
     private static EnomContactDetails? ReadContact(EnomReader scope)
     {
-        var first = Pick(scope, EnomContactFields.FirstNameShort, EnomContactFields.FirstName);
-        var last = Pick(scope, EnomContactFields.LastNameShort, EnomContactFields.LastName);
-        var email = Pick(scope, EnomContactFields.EmailAddress);
+        var first = Field(scope, EnomContactFields.FirstName);
+        var last = Field(scope, EnomContactFields.LastName);
+        var email = Field(scope, EnomContactFields.EmailAddress);
         if (first is null && last is null && email is null)
         {
             return null;
@@ -97,26 +69,23 @@ internal sealed class EnomContactClient : IEnomContactApi
         return new EnomContactDetails(
             first ?? string.Empty,
             last ?? string.Empty,
-            Pick(scope, EnomContactFields.OrganizationName, EnomContactFields.Organization),
+            Field(scope, EnomContactFields.OrganizationName),
             email ?? string.Empty,
-            Pick(scope, EnomContactFields.Phone) ?? string.Empty,
-            Pick(scope, EnomContactFields.Address1) ?? string.Empty,
-            Pick(scope, EnomContactFields.Address2),
-            Pick(scope, EnomContactFields.City) ?? string.Empty,
-            Pick(scope, EnomContactFields.StateProvince) ?? string.Empty,
-            Pick(scope, EnomContactFields.PostalCode) ?? string.Empty,
-            Pick(scope, EnomContactFields.Country) ?? string.Empty);
+            Field(scope, EnomContactFields.Phone) ?? string.Empty,
+            Field(scope, EnomContactFields.Address1) ?? string.Empty,
+            Field(scope, EnomContactFields.Address2),
+            Field(scope, EnomContactFields.City) ?? string.Empty,
+            Field(scope, EnomContactFields.StateProvince) ?? string.Empty,
+            Field(scope, EnomContactFields.PostalCode) ?? string.Empty,
+            Field(scope, EnomContactFields.Country) ?? string.Empty);
     }
 
-    /// <summary>Reads the first of several field names that has a value, with the prefix and without it.</summary>
+    /// <summary>Reads one field of a registrant contact, which Enom writes behind the prefix.</summary>
     /// <param name="scope">The element that holds the fields.</param>
-    /// <param name="fields">The names the field may have, most likely first.</param>
-    /// <returns>The value, or <see langword="null"/> when none of the names has one.</returns>
-    private static string? Pick(EnomReader scope, params string[] fields)
+    /// <param name="field">The name of the field, without the prefix.</param>
+    /// <returns>The value, or <see langword="null"/> when the field is missing or empty.</returns>
+    private static string? Field(EnomReader scope, string field)
     {
-        return fields
-            .SelectMany(field => new[] { EnomParameters.RegistrantPrefix + field, field })
-            .Select(scope.Text)
-            .FirstOrDefault(text => text is not null);
+        return scope.Text(EnomParameters.RegistrantPrefix + field);
     }
 }

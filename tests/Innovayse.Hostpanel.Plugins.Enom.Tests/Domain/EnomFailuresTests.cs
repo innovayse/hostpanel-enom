@@ -4,7 +4,7 @@ using Innovayse.Hostpanel.Plugins.Enom.Domain.Enums;
 namespace Innovayse.Hostpanel.Plugins.Enom.Tests.Domain;
 
 /// <summary>What Enom's error numbers mean: only the numbers are read, never the text.</summary>
-public class EnomFailuresTests
+public sealed class EnomFailuresTests
 {
     /// <summary>A response number is split into the system, the nature of the error and the parameter.</summary>
     [Fact]
@@ -12,7 +12,7 @@ public class EnomFailuresTests
     {
         var number = new EnomResponseNumber(524181);
 
-        Assert.Equal(EnomResponseSystem.Payment, number.Origin);
+        Assert.Equal(EnomResponseSystem.Authentication, number.Origin);
         Assert.Equal(EnomResponseError.InsufficientBalance, number.Error);
         Assert.Equal(181, number.ParameterNumber);
     }

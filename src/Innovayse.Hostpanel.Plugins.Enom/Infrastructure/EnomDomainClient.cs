@@ -65,16 +65,31 @@ internal sealed class EnomDomainClient : IEnomDomainApi
         }
 
         var status = envelope.Body.RequiredSection(EnomElements.GetDomainInfo, EnomElements.Status);
-        if (
-            !string.Equals(
-                status.RequiredText(EnomElements.RegistrationStatus),
-                EnomElements.RegisteredStatus,
-                StringComparison.OrdinalIgnoreCase))
+        var registration = status.RequiredText(EnomElements.RegistrationStatus);
+        if (!string.Equals(registration, EnomElements.RegisteredStatus, StringComparison.OrdinalIgnoreCase))
         {
             throw new EnomApiException(EnomApiFault.UnknownValue, EnomCommand.GetDomainInfo);
         }
 
         return EnomAnswer<EnomDomainInfo>.Ok(new EnomDomainInfo(status.RequiredDate(EnomElements.Expiration)));
+    }
+
+    /// <inheritdoc/>
+    public async Task<EnomAnswer<EnomRegistrationState>> GetRegistrationAsync(
+        EnomAccount account,
+        EnomDomainName name,
+        CancellationToken ct)
+    {
+        var command = EnomCommand.GetRegistrationStatus;
+        var envelope = await _transport.SendAsync(account, command, EnomQueries.For(name), ct);
+        if (envelope.Failure is { } kind)
+        {
+            return EnomAnswer<EnomRegistrationState>.Failed(kind);
+        }
+
+        return EnomWireNames.TryRegistrationStatus(envelope.Body.Text(EnomElements.RegistrationStatus), out var status)
+            ? EnomAnswer<EnomRegistrationState>.Ok(new EnomRegistrationState(status))
+            : throw new EnomApiException(EnomApiFault.UnknownValue, command);
     }
 
     /// <inheritdoc/>

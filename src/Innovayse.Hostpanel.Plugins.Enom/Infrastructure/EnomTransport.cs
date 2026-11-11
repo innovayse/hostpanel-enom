@@ -8,12 +8,10 @@ using Microsoft.Extensions.Logging;
 namespace Innovayse.Hostpanel.Plugins.Enom.Infrastructure;
 
 /// <summary>
-/// Sends a command to Enom and returns the answer, or throws when there is no answer the plugin can act on. It is the
-/// one
-/// place a request address exists: the credentials are in the query string, so the address is built here, handed to the
-/// host's client and dropped. It is never logged, never put in an exception, and an exception from the client is
-/// replaced
-/// by one that names only the command and the fault, because the client's own message could carry the address.
+/// Sends a command to Enom and returns the answer, or throws when there is no answer the plugin can act on. The
+/// credentials travel in the body of a POST request, never in the address, so the address holds nothing secret and a
+/// log of the host's HTTP client cannot reveal them. An exception from the client or the pipeline behind it is replaced
+/// by one that names only the command and the fault, because the original message can carry request details.
 /// </summary>
 internal sealed class EnomTransport
 {
@@ -61,12 +59,12 @@ internal sealed class EnomTransport
             .Add(EnomParameters.Pw, account.Token)
             .Add(EnomParameters.ResponseType, EnomParameters.Xml)
             .AddAll(query);
-        var address = new Uri($"{EnomEndpoints.For(account.Environment)}?{full.ToQueryString()}");
+        var address = new Uri(EnomEndpoints.For(account.Environment));
 
         EnomEnvelope envelope;
         try
         {
-            using var request = new HttpRequestMessage(HttpMethod.Get, address);
+            using var request = new HttpRequestMessage(HttpMethod.Post, address) { Content = full.ToFormContent() };
             using var response = await _transport.CreateClient().SendAsync(request, ct);
             if (response.StatusCode != HttpStatusCode.OK)
             {
@@ -84,8 +82,14 @@ internal sealed class EnomTransport
         {
             throw new EnomApiException(EnomApiFault.Timeout, command);
         }
-        catch (Exception ex) when (ex is HttpRequestException or IOException)
+        catch (EnomApiException)
         {
+            throw;
+        }
+        catch (Exception)
+        {
+            // Whatever the host's pipeline throws (a refused address, a handler, a reader) is a failure to get an
+            // answer; its own message is never passed on.
             throw new EnomApiException(EnomApiFault.Transport, command);
         }
 

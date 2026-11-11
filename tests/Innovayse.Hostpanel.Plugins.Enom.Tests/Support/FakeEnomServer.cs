@@ -66,8 +66,16 @@ internal sealed class FakeEnomServer : HttpMessageHandler
     /// <summary>Gets the names registered by someone else, which the account cannot register.</summary>
     public HashSet<string> TakenNames { get; } = new(StringComparer.OrdinalIgnoreCase);
 
+    /// <summary>
+    /// Gets the names the account has an unfinished registration for, which Enom reports as processing.
+    /// </summary>
+    public HashSet<string> PendingRegistrations { get; } = new(StringComparer.OrdinalIgnoreCase);
+
     /// <summary>Gets the transfer orders of the account.</summary>
     public List<FakeEnomTransferOrder> TransferOrders { get; } = [];
+
+    /// <summary>Gets the entries of the price list of the account.</summary>
+    public List<FakeEnomPrice> Prices { get; } = [];
 
     /// <summary>Gets every request received, in order.</summary>
     public List<RecordedRequest> Requests { get; } = [];
@@ -128,22 +136,28 @@ internal sealed class FakeEnomServer : HttpMessageHandler
     /// <param name="request">The request.</param>
     /// <param name="cancellationToken">Cancellation token.</param>
     /// <returns>The reply.</returns>
-    protected override Task<HttpResponseMessage> SendAsync(
+    protected override async Task<HttpResponseMessage> SendAsync(
         HttpRequestMessage request,
         CancellationToken cancellationToken)
     {
         var uri = request.RequestUri ?? throw new InvalidOperationException("The request has no address.");
-        var collection = HttpUtility.ParseQueryString(uri.Query);
-        var query = collection.AllKeys
-            .OfType<string>()
-            .ToDictionary(key => key, key => collection[key] ?? string.Empty, StringComparer.OrdinalIgnoreCase);
+        var form = request.Content is null ? string.Empty : await request.Content.ReadAsStringAsync(cancellationToken);
+        var query = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+        foreach (var source in new[] { HttpUtility.ParseQueryString(uri.Query), HttpUtility.ParseQueryString(form) })
+        {
+            foreach (var key in source.AllKeys.OfType<string>())
+            {
+                query[key] = source[key] ?? string.Empty;
+            }
+        }
+
         var command = query.GetValueOrDefault("command") ?? string.Empty;
-        var recorded = new RecordedRequest(request.Method, uri.Host, uri.AbsolutePath, command, query);
+        var recorded = new RecordedRequest(request.Method, uri, command, query);
         Requests.Add(recorded);
 
         var reply = Intercept?.Invoke(recorded) ?? new FakeReply(HttpStatusCode.OK, Answer(recorded));
         var content = new StringContent(reply.Body, Encoding.UTF8, "text/xml");
-        return Task.FromResult(new HttpResponseMessage(reply.Status) { Content = content });
+        return new HttpResponseMessage(reply.Status) { Content = content };
     }
 
     /// <summary>Builds one XML element.</summary>
@@ -188,8 +202,8 @@ internal sealed class FakeEnomServer : HttpMessageHandler
     /// <param name="query">The query parameters.</param>
     private static void StoreRegistrant(FakeEnomDomain domain, IReadOnlyDictionary<string, string> query)
     {
-        foreach (
-            var pair in query.Where(pair => pair.Key.StartsWith(RegistrantPrefix, StringComparison.OrdinalIgnoreCase)))
+        var fields = query.Where(pair => pair.Key.StartsWith(RegistrantPrefix, StringComparison.OrdinalIgnoreCase));
+        foreach (var pair in fields)
         {
             domain.Registrant[pair.Key[RegistrantPrefix.Length..]] = pair.Value;
         }
@@ -200,11 +214,8 @@ internal sealed class FakeEnomServer : HttpMessageHandler
     /// <returns>The XML document.</returns>
     private static string GetContacts(FakeEnomDomain domain)
     {
-        var fields = domain.Registrant.Select(pair =>
-        {
-            var name = "Registrant" + Rename(pair.Key);
-            return El(name, HttpUtility.HtmlEncode(pair.Value));
-        });
+        var fields = domain.Registrant
+            .Select(pair => El("Registrant" + pair.Key, HttpUtility.HtmlEncode(pair.Value)));
         var registrant = domain.Registrant.Count == 0 ? string.Empty : El("Registrant", string.Concat(fields));
         return Ok(El(
             "GetContacts",
@@ -214,33 +225,11 @@ internal sealed class FakeEnomServer : HttpMessageHandler
             + El("WPPSEnabled", domain.PrivacyEnabled ? 1 : 0)));
     }
 
-    /// <summary>
-    /// Names a contact field the way the contact answer writes it: the first and last name are shortened.
-    /// </summary>
-    /// <param name="field">The field name as the contacts command sends it.</param>
-    /// <returns>The field name of the answer.</returns>
-    private static string Rename(string field)
-    {
-        return field switch
-        {
-            "FirstName" => "FName",
-            "LastName" => "LName",
-            _ => field,
-        };
-    }
-
     /// <summary>Applies a nameserver change.</summary>
     /// <param name="domain">The domain.</param>
     /// <param name="query">The query parameters.</param>
     private static void ModifyNameservers(FakeEnomDomain domain, IReadOnlyDictionary<string, string> query)
     {
-        if (query.ContainsKey("usedns"))
-        {
-            domain.UsesEnomDns = true;
-            domain.Nameservers = ["dns1.name-services.com", "dns2.name-services.com"];
-            return;
-        }
-
         domain.UsesEnomDns = false;
         domain.Nameservers = NameserversOf(query);
     }
@@ -319,6 +308,8 @@ internal sealed class FakeEnomServer : HttpMessageHandler
             "tp_createorder" => CreateTransfer(name, query),
             "tp_getordersbydomain" => ListTransfers(name),
             "tp_cancelorder" => CancelTransfer(query),
+            "getregistrationstatus" => RegistrationStatus(name),
+            "pe_getdomainpricing" => DomainPricing(),
             _ => Domains.TryGetValue(name, out var domain) ? ForDomain(command, name, domain, query) : Fail(NotHeld),
         };
     }
@@ -386,6 +377,38 @@ internal sealed class FakeEnomServer : HttpMessageHandler
             + El("OrderStatus", "Success")
             + El("RRPCode", 200)
             + El("RRPText", "Command completed successfully"));
+    }
+
+    /// <summary>Answers how far the registration of a name has come.</summary>
+    /// <param name="name">The domain name.</param>
+    /// <returns>The XML document.</returns>
+    private string RegistrationStatus(string name)
+    {
+        if (Domains.ContainsKey(name))
+        {
+            return Ok(El("RegistrationStatus", "Registered"));
+        }
+
+        return Ok(El("RegistrationStatus", PendingRegistrations.Contains(name) ? "Processing" : "Null"));
+    }
+
+    /// <summary>Answers the price list of the account.</summary>
+    /// <returns>The XML document.</returns>
+    private string DomainPricing()
+    {
+        var products = Prices.Select(price => El(
+            "product",
+            El("tld", price.Tld)
+            + El("registerprice", "99.99")
+            + El("resellerpricereg", price.Register)
+            + El("registerenabled", true)
+            + El("renewprice", "99.99")
+            + El("resellerpricerenew", price.Renew)
+            + El("renewenabled", true)
+            + El("transferprice", "99.99")
+            + El("resellerpricetran", price.Transfer)
+            + El("transferenabled", price.TransferEnabled)));
+        return Ok(El("pricestructure", string.Concat(products) + El("count", Prices.Count)));
     }
 
     /// <summary>Answers the creation of a transfer order.</summary>
@@ -487,13 +510,6 @@ internal sealed class FakeEnomServer : HttpMessageHandler
             case "contacts":
                 StoreRegistrant(domain, query);
                 return Ok(El("RRPCode", 200));
-            case "getwhoiscontact":
-                return Ok(
-                    El("Registrar", "Fake Registrar")
-                    + El("RegistrantFName", "Ada")
-                    + El("RegistrantLName", "Lovelace")
-                    + El("Created-date", Registry(RegisteredAt))
-                    + El("Registration-expiration-date", Expiry(domain.Expires)));
             case "purchaseservices":
                 domain.PrivacyExists = true;
                 domain.PrivacyEnabled = true;

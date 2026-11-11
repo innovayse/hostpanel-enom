@@ -7,12 +7,10 @@ namespace Innovayse.Hostpanel.Plugins.Enom.Tests.Application;
 
 /// <summary>
 /// The promises of the registrar contract, checked with the SDK's own <see cref="RegistrarContract"/> helper against
-/// the
-/// real plugin and a stateful fake Enom: every retry ends in the same state and answers a success, reads answer values,
-/// an
-/// unknown domain is not found, and no result prints a secret.
+/// the real plugin and a stateful fake Enom: every retry ends in the same state and answers a success, reads answer
+/// values, an unknown domain is not found, and no result prints a secret.
 /// </summary>
-public class EnomRegistrarContractTests
+public sealed class EnomRegistrarContractTests
 {
     /// <summary>
     /// A registration repeated after a lost answer finds the domain and neither buys it again nor loses the privacy it
@@ -156,30 +154,23 @@ public class EnomRegistrarContractTests
         Assert.True(held.ForwardingEnabled);
     }
 
-    /// <summary>
-    /// The DNS management switch, the outgoing transfer preparation and the transfer cancel are idempotent.
-    /// </summary>
+    /// <summary>The outgoing transfer preparation and the transfer cancel are idempotent.</summary>
     [Fact]
-    public async Task TransferAndDnsManagement_Repeated_AreSuccesses()
+    public async Task OutgoingTransferAndCancel_Repeated_AreSuccesses()
     {
         var harness = new EnomHarness();
         var held = harness.Server.Hold("kept.com");
-        held.UsesEnomDns = false;
         harness.Server.TransferOrders.Add(
             new FakeEnomTransferOrder { Id = 1, Domain = "moving.com", Status = EnomTransferStatus.Processing });
 
-        await RegistrarContract.AssertSetDnsManagementIsIdempotentAsync(harness.Plugin, harness.Flag("kept.com", true));
         await RegistrarContract.AssertInitiateOutgoingTransferIsIdempotentAsync(harness.Plugin, harness.On("kept.com"));
         await RegistrarContract.AssertCancelTransferIsIdempotentAsync(harness.Plugin, harness.On("moving.com"));
 
-        Assert.True(held.UsesEnomDns);
         Assert.False(held.Locked);
         Assert.Equal(3, held.AuthorizationMails);
     }
 
-    /// <summary>
-    /// Every read answers a value for a domain the account holds, and the WHOIS lookup answers its record.
-    /// </summary>
+    /// <summary>Every read answers a value for a domain the account holds.</summary>
     [Fact]
     public async Task Reads_OnAHeldDomain_AnswerValues()
     {
@@ -190,9 +181,6 @@ public class EnomRegistrarContractTests
         held.Registrant["EmailAddress"] = "ada@example.test";
 
         await RegistrarContract.AssertReadsAnswerValuesAsync(harness.Plugin, harness.On("known.com"));
-        await RegistrarContract.AssertWhoisAnswersAsync(
-            harness.Plugin,
-            new RegistrarWhoisContext(harness.Connection, "known.com"));
     }
 
     /// <summary>A domain the account does not hold is not found by every operation, none of which throws.</summary>

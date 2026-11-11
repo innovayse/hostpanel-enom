@@ -15,19 +15,20 @@ internal static class EnomContactMapper
     /// <param name="converted">The contact for Enom, set when this returns <see langword="true"/>.</param>
     /// <returns>
     /// <see langword="true"/> when the contact has every detail Enom requires, a two letter country and an
-    /// international
-    /// phone number the plugin can convert; <see langword="false"/> otherwise, which the plugin reports as a contact
-    /// refusal
-    /// without asking Enom.
+    /// international phone number the plugin can convert, and no organization (Enom requires a job title with an
+    /// organization and the host's contact has none); <see langword="false"/> otherwise, which the plugin reports as a
+    /// contact refusal without asking Enom.
     /// </returns>
     public static bool TryToEnom(RegistrarContact contact, [NotNullWhen(true)] out EnomContactDetails? converted)
     {
         converted = null;
         var country = contact.Country.Trim();
-        if (country.Length != CountryCodeLength || !country.All(char.IsAsciiLetter)
-            || !EnomPhoneNumbers.TryFormat(contact.Phone, out var phone)
-            || new[] { contact.FirstName, contact.LastName, contact.Email, contact.Address1, contact.City }.Any(
-                string.IsNullOrWhiteSpace))
+        string[] required = [contact.FirstName, contact.LastName, contact.Email, contact.Address1, contact.City];
+        if (country.Length != CountryCodeLength
+            || !country.All(char.IsAsciiLetter)
+            || !string.IsNullOrWhiteSpace(contact.Organization)
+            || required.Any(string.IsNullOrWhiteSpace)
+            || !EnomPhoneNumbers.TryFormat(contact.Phone, out var phone))
         {
             return false;
         }
@@ -35,7 +36,7 @@ internal static class EnomContactMapper
         converted = new EnomContactDetails(
             contact.FirstName.Trim(),
             contact.LastName.Trim(),
-            NullIfBlank(contact.Organization),
+            null,
             contact.Email.Trim(),
             phone,
             contact.Address1.Trim(),

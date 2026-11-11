@@ -144,12 +144,30 @@ internal static class EnomElements
     /// <summary>The number of domains in the account.</summary>
     public const string DomainCount = "DomainCount";
 
-    /// <summary>The registrar of a WHOIS record.</summary>
-    public const string Registrar = "Registrar";
+    /// <summary>The section of a price list answer that holds the entries.</summary>
+    public const string PriceStructure = "pricestructure";
 
-    /// <summary>The creation date of a WHOIS record.</summary>
-    public const string CreatedDate = "Created-date";
+    /// <summary>One entry of a price list: a top level domain.</summary>
+    public const string PriceProduct = "product";
 
-    /// <summary>The expiry date of a WHOIS record.</summary>
-    public const string ExpirationDate = "Registration-expiration-date";
+    /// <summary>The top level domain of a price list entry.</summary>
+    public const string PriceTld = "tld";
+
+    /// <summary>The price the account pays for a registration.</summary>
+    public const string ResellerRegisterPrice = "resellerpricereg";
+
+    /// <summary>Says whether a registration is sold.</summary>
+    public const string RegisterEnabled = "registerenabled";
+
+    /// <summary>The price the account pays for a renewal.</summary>
+    public const string ResellerRenewPrice = "resellerpricerenew";
+
+    /// <summary>Says whether a renewal is sold.</summary>
+    public const string RenewEnabled = "renewenabled";
+
+    /// <summary>The price the account pays for a transfer in.</summary>
+    public const string ResellerTransferPrice = "resellerpricetran";
+
+    /// <summary>Says whether a transfer in is sold.</summary>
+    public const string TransferEnabled = "transferenabled";
 }

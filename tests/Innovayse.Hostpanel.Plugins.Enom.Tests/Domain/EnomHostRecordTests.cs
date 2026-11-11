@@ -4,7 +4,7 @@ using Innovayse.Hostpanel.Plugins.Enom.Domain.Enums;
 namespace Innovayse.Hostpanel.Plugins.Enom.Tests.Domain;
 
 /// <summary>When two host records are the same record.</summary>
-public class EnomHostRecordTests
+public sealed class EnomHostRecordTests
 {
     /// <summary>The same type, host and value match, whatever the capitals and a trailing dot on a name.</summary>
     [Fact]

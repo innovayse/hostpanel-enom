@@ -4,7 +4,7 @@ namespace Innovayse.Hostpanel.Plugins.Enom.Infrastructure;
 
 /// <summary>
 /// The words Enom uses for the closed sets of the plugin, in one place: the command names, the service names, the host
-/// record types and the order statuses.
+/// record types, the order statuses and the registration statuses.
 /// </summary>
 internal static class EnomWireNames
 {
@@ -13,6 +13,18 @@ internal static class EnomWireNames
 
     /// <summary>The status text of an order that waits for the registrant's consent.</summary>
     private const string OrderPending = "Order Pending";
+
+    /// <summary>
+    /// The words Enom writes for the registration status of a name; an empty element means no registration as well.
+    /// </summary>
+    private static readonly Dictionary<string, EnomRegistrationStatus> RegistrationStatuses = new(
+        StringComparer.OrdinalIgnoreCase)
+    {
+        ["Null"] = EnomRegistrationStatus.None,
+        ["Processing"] = EnomRegistrationStatus.Processing,
+        ["Registered"] = EnomRegistrationStatus.Registered,
+        ["Hosted"] = EnomRegistrationStatus.Hosted,
+    };
 
     /// <summary>Gives the name Enom knows a command by.</summary>
     /// <param name="command">The command.</param>
@@ -34,7 +46,6 @@ internal static class EnomWireNames
             EnomCommand.SetRenew => "SetRenew",
             EnomCommand.GetContacts => "GetContacts",
             EnomCommand.Contacts => "Contacts",
-            EnomCommand.GetWhoisContact => "GetWhoisContact",
             EnomCommand.GetBalance => "GetBalance",
             EnomCommand.PurchaseServices => "PurchaseServices",
             EnomCommand.EnableServices => "EnableServices",
@@ -47,6 +58,8 @@ internal static class EnomWireNames
             EnomCommand.TpGetOrdersByDomain => "TP_GetOrdersByDomain",
             EnomCommand.TpCancelOrder => "TP_CancelOrder",
             EnomCommand.SynchAuthInfo => "SynchAuthInfo",
+            EnomCommand.GetRegistrationStatus => "GetRegistrationStatus",
+            EnomCommand.PeGetDomainPricing => "PE_GetDomainPricing",
             _ => throw new ArgumentOutOfRangeException(nameof(command), command, "Not an Enom command."),
         };
     }
@@ -102,6 +115,24 @@ internal static class EnomWireNames
 
         type = default;
         return false;
+    }
+
+    /// <summary>Reads the registration status of a name.</summary>
+    /// <param name="text">The text Enom sent, or <see langword="null"/> when the element is empty.</param>
+    /// <param name="status">The status, set when this returns <see langword="true"/>.</param>
+    /// <returns>
+    /// <see langword="true"/> when the text is empty, <c>Null</c> or names a status of the closed set.
+    /// </returns>
+    public static bool TryRegistrationStatus(string? text, out EnomRegistrationStatus status)
+    {
+        var word = text?.Trim();
+        if (string.IsNullOrEmpty(word))
+        {
+            status = EnomRegistrationStatus.None;
+            return true;
+        }
+
+        return RegistrationStatuses.TryGetValue(word, out status);
     }
 
     /// <summary>Reads the status of an order.</summary>

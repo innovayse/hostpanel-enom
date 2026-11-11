@@ -7,10 +7,8 @@ namespace Innovayse.Hostpanel.Plugins.Enom.Application;
 
 /// <summary>
 /// The outcome of loading the host records of a zone for a change: the records, or the reason an operation cannot go
-/// on.
-/// A zone Enom does not host, because the domain uses other nameservers, is not an error: it is an operation Enom
-/// cannot
-/// do, which the host is told as not supported.
+/// on. A zone Enom does not host, because the domain uses other nameservers, is not an error: it is an operation Enom
+/// cannot do, which the host is told as not supported.
 /// </summary>
 internal sealed class EnomZoneLoad
 {

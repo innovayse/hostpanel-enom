@@ -4,11 +4,11 @@
   "name": "Enom",
   "version": "1.0.0",
   "author": "Innovayse",
-  "description": "Register, transfer and renew domains through your Enom reseller account, and manage their nameservers, contacts, DNS records, e-mail forwarding and WHOIS.",
+  "description": "Register, transfer and renew domains through your Enom reseller account, and manage their nameservers, contacts, DNS records and e-mail forwarding.",
   "type": "Registrar",
   "category": "Domain Registrars",
   "color": "#021647",
-  "tags": ["domains", "registrar", "dns", "whois", "transfer"],
+  "tags": ["domains", "registrar", "dns", "transfer"],
   "icon": "assets/icon.svg",
   "entryPoint": "Innovayse.Hostpanel.Plugins.Enom.Application.EnomRegistrar",
   "sdkVersion": "1.0",
@@ -21,9 +21,7 @@
   "integrationsCategory": "Domain Registrars",
   "capabilities": [
     "registrarOperations",
-    "registrarEmailForwarding",
-    "registrarDnsManagement",
-    "registrarWhois"
+    "registrarEmailForwarding"
   ],
   "settings": [
     {

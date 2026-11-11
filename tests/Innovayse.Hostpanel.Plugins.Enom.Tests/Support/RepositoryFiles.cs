@@ -4,12 +4,21 @@ using System.Text.Json;
 namespace Innovayse.Hostpanel.Plugins.Enom.Tests.Support;
 
 /// <summary>
-/// The files of the repository as the listing and release tests read them: where the repository is, the manifest as
-/// written in it and the size inside the header of a WebP image. It is the one place these are done, so the tests that
-/// check what ships agree on them.
+/// The files of the repository as the listing, release and manifest tests read them: where the repository is, the
+/// manifest as written in it and as shipped, the icon as shipped and the size inside the header of a WebP image. It is
+/// the one place these are done, so the tests that check what ships agree on them.
 /// </summary>
 internal static class RepositoryFiles
 {
+    /// <summary>The folder of the plugin project, below <c>src</c>.</summary>
+    private const string PluginFolder = "Innovayse.Hostpanel.Plugins.Enom";
+
+    /// <summary>The name of the manifest file.</summary>
+    private const string ManifestFile = "plugin.json";
+
+    /// <summary>The path of the icon the manifest names, relative to the plugin.</summary>
+    private const string IconFile = "assets/icon.svg";
+
     /// <summary>The smallest length that holds the header fields read from a WebP file.</summary>
     private const int MinWebpLength = 30;
 
@@ -54,8 +63,26 @@ internal static class RepositoryFiles
     /// <returns>The parsed manifest; the caller disposes it.</returns>
     public static JsonDocument ReadManifest()
     {
-        var path = Path.Combine(Root(), "src", "Innovayse.Hostpanel.Plugins.Enom", "plugin.json");
+        var path = Path.Combine(Root(), "src", PluginFolder, ManifestFile);
         return JsonDocument.Parse(File.ReadAllText(path));
+    }
+
+    /// <summary>Reads the manifest copied beside the test assembly, which is the one the package ships.</summary>
+    /// <returns>The text of the manifest.</returns>
+    public static string ShippedManifestText()
+    {
+        return File.ReadAllText(Path.Combine(AppContext.BaseDirectory, ManifestFile));
+    }
+
+    /// <summary>
+    /// Reads the icon copied beside the test assembly, which is the one the package ships, with line ends as <c>\n</c>
+    /// so a checkout that converts them does not change what is compared.
+    /// </summary>
+    /// <returns>The text of the icon.</returns>
+    public static string ShippedIconText()
+    {
+        var text = File.ReadAllText(Path.Combine(AppContext.BaseDirectory, IconFile));
+        return text.ReplaceLineEndings("\n");
     }
 
     /// <summary>Reads the pixel size of a WebP image from its header.</summary>

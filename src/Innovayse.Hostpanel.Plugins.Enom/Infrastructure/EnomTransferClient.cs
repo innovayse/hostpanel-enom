@@ -23,16 +23,16 @@ internal sealed class EnomTransferClient : IEnomTransferApi
     }
 
     /// <inheritdoc/>
-    public async Task<EnomAnswer> CreateAsync(EnomAccount account, EnomTransferRequest request, CancellationToken ct)
+    public async Task<EnomAnswer> CreateAsync(EnomAccount account, EnomTransferPurchase transfer, CancellationToken ct)
     {
         var query = new EnomQuery()
             .Add(EnomParameters.OrderType, EnomParameters.AutoVerification)
             .Add(EnomParameters.DomainCount, DomainsPerOrder)
-            .Add(EnomParameters.FirstSld, request.Name.Sld)
-            .Add(EnomParameters.FirstTld, request.Name.Tld)
-            .Add(EnomParameters.FirstAuthInfo, request.AuthorizationCode)
+            .Add(EnomParameters.FirstSld, transfer.Name.Sld)
+            .Add(EnomParameters.FirstTld, transfer.Name.Tld)
+            .Add(EnomParameters.FirstAuthInfo, transfer.AuthorizationCode)
             .AddFlag(EnomParameters.Lock, true)
-            .AddRegistrant(request.Registrant);
+            .AddRegistrant(transfer.Registrant);
         var envelope = await _transport.SendAsync(account, EnomCommand.TpCreateOrder, query, ct);
         if (envelope.Failure is { } kind)
         {

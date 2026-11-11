@@ -6,8 +6,7 @@ namespace Innovayse.Hostpanel.Plugins.Enom.Domain;
 /// <summary>
 /// Enom's six digit response number: the first digit is the system that produced it, the second and third the nature of
 /// the error and the last three the parameter it is about. Reading the number by those parts, and never reading the
-/// text
-/// that goes with it, is how the plugin tells one refusal from another: the text can echo what the caller sent.
+/// text that goes with it, is how the plugin tells one refusal from another: the text can echo what the caller sent.
 /// </summary>
 /// <param name="Value">The six digit number as Enom sent it.</param>
 internal readonly record struct EnomResponseNumber(int Value)

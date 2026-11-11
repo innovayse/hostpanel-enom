@@ -30,6 +30,24 @@ internal interface IEnomDomainApi
     Task<EnomAnswer<EnomDomainInfo>> GetInfoAsync(EnomAccount account, EnomDomainName name, CancellationToken ct);
 
     /// <summary>
+    /// Reads how far the registration of a name has come in the account. A name with no trace is not an error.
+    /// </summary>
+    /// <param name="account">The reseller account.</param>
+    /// <param name="name">The domain name.</param>
+    /// <param name="ct">Cancellation token.</param>
+    /// <returns>
+    /// The registration state, or a refusal of kind domain not held when Enom answers that the name is not in the
+    /// account.
+    /// </returns>
+    /// <exception cref="EnomApiException">
+    /// Enom could not be reached or answered something the plugin cannot act on.
+    /// </exception>
+    Task<EnomAnswer<EnomRegistrationState>> GetRegistrationAsync(
+        EnomAccount account,
+        EnomDomainName name,
+        CancellationToken ct);
+
+    /// <summary>
     /// Registers a domain in real time. It is never queued: a queued order has no answer the plugin can follow.
     /// </summary>
     /// <param name="account">The reseller account.</param>

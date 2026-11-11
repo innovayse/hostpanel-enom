@@ -12,8 +12,7 @@ namespace Innovayse.Hostpanel.Plugins.Enom.Application;
 /// <summary>
 /// The operations on a domain as a whole: checking a name, registering, renewing, the registrar lock, the automatic
 /// renewal and the connection test. Each one reads what Enom holds first, so that a repeat after a lost answer finds
-/// the
-/// work of the first attempt and does not do it twice.
+/// the work of the first attempt and does not do it twice.
 /// </summary>
 internal sealed class EnomDomainOperations
 {
@@ -60,10 +59,15 @@ internal sealed class EnomDomainOperations
             : EnomResults.Failure<RegistrarAvailability>(failure);
     }
 
-    /// <summary>Registers a domain, or finds the registration an earlier attempt made.</summary>
+    /// <summary>
+    /// Registers a domain, or finds the registration an earlier attempt made, finished or still under way. A repeat
+    /// never buys the privacy service: that is part of the first registration only.
+    /// </summary>
     /// <param name="context">The account, the name, the period, the options and the contact.</param>
     /// <param name="ct">Cancellation token.</param>
-    /// <returns>The order, already applied when the account held the domain, or a refusal.</returns>
+    /// <returns>
+    /// The order, already applied when the account held the domain or was registering it, or a refusal.
+    /// </returns>
     /// <exception cref="EnomApiException">
     /// Enom could not be reached, answered something the plugin cannot act on, or the privacy service the registration
     /// asked for could not be added to the registered domain.
@@ -80,6 +84,14 @@ internal sealed class EnomDomainOperations
         if (!EnomDomainName.TryParse(context.DomainName, out var name))
         {
             return Refused(RegistrarRefusalReason.DomainUnavailable);
+        }
+
+        // What the account holds is read before the input is judged: a repeat of a registration that went through must
+        // answer already applied even when the host now sends other years or another contact.
+        var earlier = await FindEarlierRegistrationAsync(account, name, ct);
+        if (earlier is not null)
+        {
+            return earlier;
         }
 
         var nameservers = new List<string>();
@@ -108,20 +120,6 @@ internal sealed class EnomDomainOperations
             return Refused(RegistrarRefusalReason.Other);
         }
 
-        var target = new EnomTarget(account, name);
-        var held = await _domains.GetInfoAsync(account, name, ct);
-        if (held.Succeeded(out var info, out var heldFailure))
-        {
-            await EnsurePrivacyAsync(target, context.WhoisPrivacy, ct);
-            return ValueResult<RegistrarOrder, RegistrarRefusalReason>.AlreadyDone(
-                new RegistrarOrder(name.Full, info.ExpiresAt, false));
-        }
-
-        if (heldFailure != EnomFailureKind.DomainNotHeld)
-        {
-            return EnomResults.Failure<RegistrarOrder>(heldFailure);
-        }
-
         var check = await _domains.CheckAsync(account, name, ct);
         if (!check.Succeeded(out var availability, out var checkFailure))
         {
@@ -133,7 +131,8 @@ internal sealed class EnomDomainOperations
             return Refused(RegistrarRefusalReason.DomainUnavailable);
         }
 
-        if (context.Years < availability.MinYears || context.Years > availability.MaxYears
+        if (context.Years < availability.MinYears
+            || context.Years > availability.MaxYears
             || (context.WhoisPrivacy && !availability.AllowsWhoisPrivacy))
         {
             return Refused(RegistrarRefusalReason.Other);
@@ -148,7 +147,7 @@ internal sealed class EnomDomainOperations
 
         if (order.Status == EnomOrderStatus.Completed)
         {
-            await EnsurePrivacyAsync(target, context.WhoisPrivacy, ct);
+            await EnsurePrivacyAsync(new EnomTarget(account, name), context.WhoisPrivacy, ct);
         }
 
         return ValueResult<RegistrarOrder, RegistrarRefusalReason>.Done(
@@ -285,10 +284,52 @@ internal sealed class EnomDomainOperations
         return ValueResult<RegistrarOrder, RegistrarRefusalReason>.Refused(reason);
     }
 
+    /// <summary>Finds what an earlier registration attempt left in the account.</summary>
+    /// <param name="account">The reseller account.</param>
+    /// <param name="name">The domain name.</param>
+    /// <param name="ct">Cancellation token.</param>
+    /// <returns>
+    /// The already applied order for a domain the account holds (finished) or is registering (still polling), a refusal
+    /// when Enom refused to tell, or <see langword="null"/> when the account has no trace of the name.
+    /// </returns>
+    /// <exception cref="EnomApiException">
+    /// Enom could not be reached or answered something the plugin cannot act on.
+    /// </exception>
+    private async Task<ValueResult<RegistrarOrder, RegistrarRefusalReason>?> FindEarlierRegistrationAsync(
+        EnomAccount account,
+        EnomDomainName name,
+        CancellationToken ct)
+    {
+        var held = await _domains.GetInfoAsync(account, name, ct);
+        if (held.Succeeded(out var info, out var heldFailure))
+        {
+            return ValueResult<RegistrarOrder, RegistrarRefusalReason>.AlreadyDone(
+                new RegistrarOrder(name.Full, info.ExpiresAt, false));
+        }
+
+        if (heldFailure != EnomFailureKind.DomainNotHeld)
+        {
+            return EnomResults.Failure<RegistrarOrder>(heldFailure);
+        }
+
+        var registration = await _domains.GetRegistrationAsync(account, name, ct);
+        if (!registration.Succeeded(out var state, out var registrationFailure))
+        {
+            return registrationFailure == EnomFailureKind.DomainNotHeld
+                ? null
+                : EnomResults.Failure<RegistrarOrder>(registrationFailure);
+        }
+
+        return state.Status == EnomRegistrationStatus.Processing
+            ? ValueResult<RegistrarOrder, RegistrarRefusalReason>.AlreadyDone(new RegistrarOrder(name.Full, null, true))
+            : null;
+    }
+
     /// <summary>
     /// Puts the privacy service in the state a registration asked for. The domain is already registered, so a refusal
-    /// here cannot be answered as a refused registration: the plugin throws, and the host retries, finds the domain and
-    /// tries the privacy service again instead of believing a registration that lacks what was asked for.
+    /// here cannot be answered as a refused registration: the plugin throws, carrying the refusal, and the host treats
+    /// the registration as unfinished. A retry finds the domain and answers already applied without buying anything, so
+    /// the privacy service is then switched on with the privacy operation.
     /// </summary>
     /// <param name="target">The account and the domain.</param>
     /// <param name="whoisPrivacy">Whether the registration asked for privacy.</param>
@@ -303,9 +344,9 @@ internal sealed class EnomDomainOperations
         }
 
         var result = await _privacy.EnsureAsync(target, true, ct);
-        if (!result.Succeeded(out _, out _))
+        if (!result.Succeeded(out _, out var refusal))
         {
-            throw new EnomApiException(EnomApiFault.Unclassified, EnomCommand.PurchaseServices);
+            throw new EnomApiException(EnomApiFault.FollowUpRefused, EnomCommand.PurchaseServices, refusal: refusal);
         }
     }
 }

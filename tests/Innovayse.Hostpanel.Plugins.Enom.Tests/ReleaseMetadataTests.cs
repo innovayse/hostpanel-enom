@@ -8,8 +8,8 @@ namespace Innovayse.Hostpanel.Plugins.Enom.Tests;
 /// What a release must carry so the marketplace can show it completely: the optional manifest members that state the
 /// host range, the permissions, the licence and the documentation and support links, and a <c>CHANGELOG.md</c> section
 /// for the version, because the changelog ships inside the signed package and the marketplace takes the release notes
-/// of the uploaded version from it. The marketplace refuses a version without notes, so these tests fail first, in
-/// this repository, instead of at publish time.
+/// of the uploaded version from it. The marketplace refuses a version without notes, so these tests fail first, in this
+/// repository, instead of at publish time.
 /// </summary>
 public sealed class ReleaseMetadataTests
 {
@@ -20,8 +20,9 @@ public sealed class ReleaseMetadataTests
     private const int MaxNotesLength = 10000;
 
     /// <summary>The permission names a manifest may declare.</summary>
-    private static readonly string[] KnownPermissions =
-        ["process", "rawSockets", "reflectionEmit", "nativeInterop", "fileSystem"];
+    private static readonly string[] KnownPermissions = [
+        "process", "rawSockets", "reflectionEmit", "nativeInterop", "fileSystem",
+    ];
 
     /// <summary>A strict <c>major.minor.patch</c> version, the only form the host range accepts.</summary>
     private static readonly Regex StrictVersion = new(@"^\d+\.\d+\.\d+$", RegexOptions.CultureInvariant);
@@ -53,9 +54,8 @@ public sealed class ReleaseMetadataTests
     {
         using var manifest = RepositoryFiles.ReadManifest();
         var licence = File.ReadAllText(Path.Combine(RepositoryFiles.Root(), "LICENSE"));
-        var expected = licence.Contains(
-            "GNU AFFERO GENERAL PUBLIC LICENSE",
-            StringComparison.Ordinal) ? "AGPL-3.0" : "Proprietary";
+        var isAgpl = licence.Contains("GNU AFFERO GENERAL PUBLIC LICENSE", StringComparison.Ordinal);
+        var expected = isAgpl ? "AGPL-3.0" : "Proprietary";
 
         Assert.Equal(expected, Text(manifest, "license"));
     }
@@ -77,7 +77,8 @@ public sealed class ReleaseMetadataTests
         {
             Assert.Matches(StrictVersion, maximum);
             Assert.True(
-                Version.Parse(maximum) >= Version.Parse(minimum!), "maxHostVersion must not be below minHostVersion.");
+                Version.Parse(maximum) >= Version.Parse(minimum!),
+                "maxHostVersion must not be below minHostVersion.");
         }
     }
 
@@ -110,11 +111,9 @@ public sealed class ReleaseMetadataTests
         Assert.NotNull(documentation);
         Assert.StartsWith("https://", documentation!, StringComparison.Ordinal);
         Assert.NotNull(support);
-        Assert.True(
-            support!.StartsWith(
-                "https://",
-                StringComparison.Ordinal) || support.StartsWith("mailto:", StringComparison.Ordinal),
-            "supportUrl must be an https address or a mailto address.");
+        var isHttps = support!.StartsWith("https://", StringComparison.Ordinal);
+        var isMail = support.StartsWith("mailto:", StringComparison.Ordinal);
+        Assert.True(isHttps || isMail, "supportUrl must be an https address or a mailto address.");
     }
 
     /// <summary>

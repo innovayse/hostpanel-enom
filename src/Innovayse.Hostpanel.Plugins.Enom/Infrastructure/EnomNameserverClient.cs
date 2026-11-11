@@ -60,15 +60,4 @@ internal sealed class EnomNameserverClient : IEnomNameserverApi
         var envelope = await _transport.SendAsync(account, EnomCommand.ModifyNs, query, ct);
         return envelope.Failure is { } kind ? EnomAnswer.Failed(kind) : EnomAnswer.Ok();
     }
-
-    /// <inheritdoc/>
-    public async Task<EnomAnswer> UseEnomNameserversAsync(
-        EnomAccount account,
-        EnomDomainName name,
-        CancellationToken ct)
-    {
-        var query = EnomQueries.For(name).Add(EnomParameters.UseDns, EnomParameters.DefaultDns);
-        var envelope = await _transport.SendAsync(account, EnomCommand.ModifyNs, query, ct);
-        return envelope.Failure is { } kind ? EnomAnswer.Failed(kind) : EnomAnswer.Ok();
-    }
 }
