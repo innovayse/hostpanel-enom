@@ -42,7 +42,9 @@ internal enum EnomCommand
     /// <summary>Reads the WHOIS record of a domain.</summary>
     GetWhoisContact = 13,
 
-    /// <summary>Reads the account balance and the number of domains; the cheapest call that needs valid credentials.</summary>
+    /// <summary>
+    /// Reads the account balance and the number of domains; the cheapest call that needs valid credentials.
+    /// </summary>
     GetBalance = 14,
 
     /// <summary>Buys a value added service for a domain.</summary>
@@ -75,6 +77,8 @@ internal enum EnomCommand
     /// <summary>Cancels a transfer order that the registry has not processed yet.</summary>
     TpCancelOrder = 24,
 
-    /// <summary>Synchronises the authorization key of a domain with the registry and mails it to the registrant.</summary>
+    /// <summary>
+    /// Synchronises the authorization key of a domain with the registry and mails it to the registrant.
+    /// </summary>
     SynchAuthInfo = 25,
 }

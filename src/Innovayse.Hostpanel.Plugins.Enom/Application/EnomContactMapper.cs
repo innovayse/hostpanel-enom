@@ -14,8 +14,10 @@ internal static class EnomContactMapper
     /// <param name="contact">The contact as the host stores it.</param>
     /// <param name="converted">The contact for Enom, set when this returns <see langword="true"/>.</param>
     /// <returns>
-    /// <see langword="true"/> when the contact has every detail Enom requires, a two letter country and an international
-    /// phone number the plugin can convert; <see langword="false"/> otherwise, which the plugin reports as a contact refusal
+    /// <see langword="true"/> when the contact has every detail Enom requires, a two letter country and an
+    /// international
+    /// phone number the plugin can convert; <see langword="false"/> otherwise, which the plugin reports as a contact
+    /// refusal
     /// without asking Enom.
     /// </returns>
     public static bool TryToEnom(RegistrarContact contact, [NotNullWhen(true)] out EnomContactDetails? converted)
@@ -24,7 +26,8 @@ internal static class EnomContactMapper
         var country = contact.Country.Trim();
         if (country.Length != CountryCodeLength || !country.All(char.IsAsciiLetter)
             || !EnomPhoneNumbers.TryFormat(contact.Phone, out var phone)
-            || new[] { contact.FirstName, contact.LastName, contact.Email, contact.Address1, contact.City }.Any(string.IsNullOrWhiteSpace))
+            || new[] { contact.FirstName, contact.LastName, contact.Email, contact.Address1, contact.City }.Any(
+                string.IsNullOrWhiteSpace))
         {
             return false;
         }

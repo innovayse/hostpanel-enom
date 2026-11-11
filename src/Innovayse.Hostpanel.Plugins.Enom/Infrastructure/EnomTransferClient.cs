@@ -45,7 +45,10 @@ internal sealed class EnomTransferClient : IEnomTransferApi
     }
 
     /// <inheritdoc/>
-    public async Task<EnomAnswer<IReadOnlyList<EnomTransferOrder>>> GetOrdersAsync(EnomAccount account, EnomDomainName name, CancellationToken ct)
+    public async Task<EnomAnswer<IReadOnlyList<EnomTransferOrder>>> GetOrdersAsync(
+        EnomAccount account,
+        EnomDomainName name,
+        CancellationToken ct)
     {
         var envelope = await _transport.SendAsync(account, EnomCommand.TpGetOrdersByDomain, EnomQueries.For(name), ct);
         if (envelope.Failure is { } kind)

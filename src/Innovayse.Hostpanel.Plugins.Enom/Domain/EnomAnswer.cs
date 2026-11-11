@@ -4,7 +4,8 @@ namespace Innovayse.Hostpanel.Plugins.Enom.Domain;
 
 /// <summary>
 /// What an Enom command that answers nothing but success answers: it either worked or Enom refused it for one of the
-/// recognised final reasons. Every other outcome, a refusal the plugin does not recognise or a failure to get an answer,
+/// recognised final reasons. Every other outcome, a refusal the plugin does not recognise or a failure to get an
+/// answer,
 /// is an <see cref="EnomApiException"/> and never an answer.
 /// </summary>
 internal sealed class EnomAnswer

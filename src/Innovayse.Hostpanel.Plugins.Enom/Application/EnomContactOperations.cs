@@ -24,8 +24,12 @@ internal sealed class EnomContactOperations
     /// <param name="context">The account and the domain.</param>
     /// <param name="ct">Cancellation token.</param>
     /// <returns>The contact, not found when there is no domain or no registrant, or a refusal.</returns>
-    /// <exception cref="EnomApiException">Enom could not be reached or answered something the plugin cannot act on.</exception>
-    public async Task<ValueResult<RegistrarContact, RegistrarRefusalReason>> GetContactAsync(RegistrarDomainContext context, CancellationToken ct)
+    /// <exception cref="EnomApiException">
+    /// Enom could not be reached or answered something the plugin cannot act on.
+    /// </exception>
+    public async Task<ValueResult<RegistrarContact, RegistrarRefusalReason>> GetContactAsync(
+        RegistrarDomainContext context,
+        CancellationToken ct)
     {
         if (!EnomTargets.TryResolve(context.Connection, context.Domain, out var target, out var fault))
         {
@@ -47,8 +51,12 @@ internal sealed class EnomContactOperations
     /// <param name="context">The account, the domain and the contact.</param>
     /// <param name="ct">Cancellation token.</param>
     /// <returns>Done, already applied, not found or a refusal.</returns>
-    /// <exception cref="EnomApiException">Enom could not be reached or answered something the plugin cannot act on.</exception>
-    public async Task<OperationResult<RegistrarRefusalReason>> SetContactAsync(RegistrarContactContext context, CancellationToken ct)
+    /// <exception cref="EnomApiException">
+    /// Enom could not be reached or answered something the plugin cannot act on.
+    /// </exception>
+    public async Task<OperationResult<RegistrarRefusalReason>> SetContactAsync(
+        RegistrarContactContext context,
+        CancellationToken ct)
     {
         if (!EnomTargets.TryResolve(context.Connection, context.Domain, out var target, out var fault))
         {
@@ -81,8 +89,12 @@ internal sealed class EnomContactOperations
     /// <param name="context">The account and the name.</param>
     /// <param name="ct">Cancellation token.</param>
     /// <returns>The record, not found when Enom has none for the name, or a refusal.</returns>
-    /// <exception cref="EnomApiException">Enom could not be reached or answered something the plugin cannot act on.</exception>
-    public async Task<ValueResult<RegistrarWhois, RegistrarRefusalReason>> GetWhoisAsync(RegistrarWhoisContext context, CancellationToken ct)
+    /// <exception cref="EnomApiException">
+    /// Enom could not be reached or answered something the plugin cannot act on.
+    /// </exception>
+    public async Task<ValueResult<RegistrarWhois, RegistrarRefusalReason>> GetWhoisAsync(
+        RegistrarWhoisContext context,
+        CancellationToken ct)
     {
         if (!EnomTargets.TryAccount(context.Connection, out var account))
         {

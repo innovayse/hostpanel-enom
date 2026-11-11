@@ -1,6 +1,8 @@
 namespace Innovayse.Hostpanel.Plugins.Enom.Application.Enums;
 
-/// <summary>What a forwarding rule change decided to do with the list of rules. Values start at 1; 0 is not a decision.</summary>
+/// <summary>
+/// What a forwarding rule change decided to do with the list of rules. Values start at 1; 0 is not a decision.
+/// </summary>
 internal enum EnomRuleChangeKind
 {
     /// <summary>Write the changed list back to Enom.</summary>

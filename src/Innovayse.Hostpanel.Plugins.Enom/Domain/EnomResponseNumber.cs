@@ -5,7 +5,8 @@ namespace Innovayse.Hostpanel.Plugins.Enom.Domain;
 
 /// <summary>
 /// Enom's six digit response number: the first digit is the system that produced it, the second and third the nature of
-/// the error and the last three the parameter it is about. Reading the number by those parts, and never reading the text
+/// the error and the last three the parameter it is about. Reading the number by those parts, and never reading the
+/// text
 /// that goes with it, is how the plugin tells one refusal from another: the text can echo what the caller sent.
 /// </summary>
 /// <param name="Value">The six digit number as Enom sent it.</param>
@@ -44,7 +45,9 @@ internal readonly record struct EnomResponseNumber(int Value)
     /// <summary>Gets the parameter the error is about, as the raw three digit number.</summary>
     public int ParameterNumber => Value % ParameterModulus;
 
-    /// <summary>Gets the parameter the error is about; a parameter the plugin does not name is not one of the enum values.</summary>
+    /// <summary>
+    /// Gets the parameter the error is about; a parameter the plugin does not name is not one of the enum values.
+    /// </summary>
     public EnomResponseParameter Parameter => (EnomResponseParameter)ParameterNumber;
 
     /// <summary>Tells whether the parameter is one of the contact fields.</summary>

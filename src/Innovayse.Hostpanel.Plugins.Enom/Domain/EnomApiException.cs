@@ -5,8 +5,10 @@ namespace Innovayse.Hostpanel.Plugins.Enom.Domain;
 
 /// <summary>
 /// A call to Enom ended without an answer the plugin can act on: the registrar could not be reached, answered something
-/// that is not its API, reported a temporary fault or refused in a way the plugin does not recognise. The plugin lets it
-/// propagate, and the host treats the operation as unfinished and retries it. The message carries the command, the fault,
+/// that is not its API, reported a temporary fault or refused in a way the plugin does not recognise. The plugin lets
+/// it
+/// propagate, and the host treats the operation as unfinished and retries it. The message carries the command, the
+/// fault,
 /// the HTTP status and Enom's numeric response numbers only: never the request address (it holds the credentials), a
 /// parameter or any text Enom sent.
 /// </summary>
@@ -15,8 +17,12 @@ internal sealed class EnomApiException : Exception
     /// <summary>Initializes the exception.</summary>
     /// <param name="fault">Why the call ended without an answer.</param>
     /// <param name="command">The command that was sent.</param>
-    /// <param name="httpStatus">The HTTP status Enom answered, or <see langword="null"/> when it did not answer.</param>
-    /// <param name="responseNumbers">Enom's numeric response numbers of the refusal, or <see langword="null"/> for none.</param>
+    /// <param name="httpStatus">
+    /// The HTTP status Enom answered, or <see langword="null"/> when it did not answer.
+    /// </param>
+    /// <param name="responseNumbers">
+    /// Enom's numeric response numbers of the refusal, or <see langword="null"/> for none.
+    /// </param>
     public EnomApiException(
         EnomApiFault fault,
         EnomCommand command,
@@ -48,7 +54,11 @@ internal sealed class EnomApiException : Exception
     /// <param name="httpStatus">The HTTP status, or <see langword="null"/>.</param>
     /// <param name="responseNumbers">The response numbers, or <see langword="null"/>.</param>
     /// <returns>The message.</returns>
-    private static string Describe(EnomApiFault fault, EnomCommand command, int? httpStatus, IReadOnlyList<int>? responseNumbers)
+    private static string Describe(
+        EnomApiFault fault,
+        EnomCommand command,
+        int? httpStatus,
+        IReadOnlyList<int>? responseNumbers)
     {
         var message = $"The Enom {command} command ended without a usable answer: {fault}.";
         if (httpStatus is { } status)
@@ -58,7 +68,8 @@ internal sealed class EnomApiException : Exception
 
         if (responseNumbers is { Count: > 0 })
         {
-            message += $" Response numbers {string.Join(", ", responseNumbers.Select(n => n.ToString(CultureInfo.InvariantCulture)))}.";
+            var numbers = responseNumbers.Select(number => number.ToString(CultureInfo.InvariantCulture));
+            message += $" Response numbers {string.Join(", ", numbers)}.";
         }
 
         return message;

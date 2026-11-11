@@ -11,7 +11,8 @@ namespace Innovayse.Hostpanel.Plugins.Enom.Application;
 
 /// <summary>
 /// The operations on a domain as a whole: checking a name, registering, renewing, the registrar lock, the automatic
-/// renewal and the connection test. Each one reads what Enom holds first, so that a repeat after a lost answer finds the
+/// renewal and the connection test. Each one reads what Enom holds first, so that a repeat after a lost answer finds
+/// the
 /// work of the first attempt and does not do it twice.
 /// </summary>
 internal sealed class EnomDomainOperations
@@ -35,8 +36,12 @@ internal sealed class EnomDomainOperations
     /// <param name="context">The account and the name.</param>
     /// <param name="ct">Cancellation token.</param>
     /// <returns>The availability; a name Enom cannot be asked about is not available.</returns>
-    /// <exception cref="EnomApiException">Enom could not be reached or answered something the plugin cannot act on.</exception>
-    public async Task<ValueResult<RegistrarAvailability, RegistrarRefusalReason>> CheckAvailabilityAsync(RegistrarAvailabilityContext context, CancellationToken ct)
+    /// <exception cref="EnomApiException">
+    /// Enom could not be reached or answered something the plugin cannot act on.
+    /// </exception>
+    public async Task<ValueResult<RegistrarAvailability, RegistrarRefusalReason>> CheckAvailabilityAsync(
+        RegistrarAvailabilityContext context,
+        CancellationToken ct)
     {
         if (!EnomTargets.TryAccount(context.Connection, out var account))
         {
@@ -50,7 +55,8 @@ internal sealed class EnomDomainOperations
 
         var answer = await _domains.CheckAsync(account, name, ct);
         return answer.Succeeded(out var availability, out var failure)
-            ? ValueResult<RegistrarAvailability, RegistrarRefusalReason>.Done(new RegistrarAvailability(availability.Status == EnomNameStatus.Available))
+            ? ValueResult<RegistrarAvailability, RegistrarRefusalReason>.Done(
+                new RegistrarAvailability(availability.Status == EnomNameStatus.Available))
             : EnomResults.Failure<RegistrarAvailability>(failure);
     }
 
@@ -58,8 +64,13 @@ internal sealed class EnomDomainOperations
     /// <param name="context">The account, the name, the period, the options and the contact.</param>
     /// <param name="ct">Cancellation token.</param>
     /// <returns>The order, already applied when the account held the domain, or a refusal.</returns>
-    /// <exception cref="EnomApiException">Enom could not be reached, answered something the plugin cannot act on, or the privacy service the registration asked for could not be added to the registered domain.</exception>
-    public async Task<ValueResult<RegistrarOrder, RegistrarRefusalReason>> RegisterAsync(RegistrarRegisterContext context, CancellationToken ct)
+    /// <exception cref="EnomApiException">
+    /// Enom could not be reached, answered something the plugin cannot act on, or the privacy service the registration
+    /// asked for could not be added to the registered domain.
+    /// </exception>
+    public async Task<ValueResult<RegistrarOrder, RegistrarRefusalReason>> RegisterAsync(
+        RegistrarRegisterContext context,
+        CancellationToken ct)
     {
         if (!EnomTargets.TryAccount(context.Connection, out var account))
         {
@@ -102,7 +113,8 @@ internal sealed class EnomDomainOperations
         if (held.Succeeded(out var info, out var heldFailure))
         {
             await EnsurePrivacyAsync(target, context.WhoisPrivacy, ct);
-            return ValueResult<RegistrarOrder, RegistrarRefusalReason>.AlreadyDone(new RegistrarOrder(name.Full, info.ExpiresAt, false));
+            return ValueResult<RegistrarOrder, RegistrarRefusalReason>.AlreadyDone(
+                new RegistrarOrder(name.Full, info.ExpiresAt, false));
         }
 
         if (heldFailure != EnomFailureKind.DomainNotHeld)
@@ -147,8 +159,12 @@ internal sealed class EnomDomainOperations
     /// <param name="context">The account, the domain, the years and the expiry the host holds.</param>
     /// <param name="ct">Cancellation token.</param>
     /// <returns>The order with the new expiry, already applied for a repeat, not found or a refusal.</returns>
-    /// <exception cref="EnomApiException">Enom could not be reached or answered something the plugin cannot act on.</exception>
-    public async Task<ValueResult<RegistrarOrder, RegistrarRefusalReason>> RenewAsync(RegistrarRenewContext context, CancellationToken ct)
+    /// <exception cref="EnomApiException">
+    /// Enom could not be reached or answered something the plugin cannot act on.
+    /// </exception>
+    public async Task<ValueResult<RegistrarOrder, RegistrarRefusalReason>> RenewAsync(
+        RegistrarRenewContext context,
+        CancellationToken ct)
     {
         if (!EnomTargets.TryResolve(context.Connection, context.Domain, out var target, out var fault))
         {
@@ -169,12 +185,14 @@ internal sealed class EnomDomainOperations
         if (context.CurrentExpiresAt is { } current
             && info.ExpiresAt >= current.AddYears(context.Years) - EnomLimits.ExpiryTolerance)
         {
-            return ValueResult<RegistrarOrder, RegistrarRefusalReason>.AlreadyDone(new RegistrarOrder(target.Name.Full, info.ExpiresAt, false));
+            return ValueResult<RegistrarOrder, RegistrarRefusalReason>.AlreadyDone(
+                new RegistrarOrder(target.Name.Full, info.ExpiresAt, false));
         }
 
         var extended = await _domains.ExtendAsync(target.Account, target.Name, context.Years, ct);
         return extended.Succeeded(out var extension, out var failure)
-            ? ValueResult<RegistrarOrder, RegistrarRefusalReason>.Done(new RegistrarOrder(target.Name.Full, extension.ExpiresAt, false))
+            ? ValueResult<RegistrarOrder, RegistrarRefusalReason>.Done(
+                new RegistrarOrder(target.Name.Full, extension.ExpiresAt, false))
             : EnomResults.Failure<RegistrarOrder>(failure);
     }
 
@@ -182,8 +200,12 @@ internal sealed class EnomDomainOperations
     /// <param name="context">The account, the domain and the wanted state.</param>
     /// <param name="ct">Cancellation token.</param>
     /// <returns>Done, already applied, not found or a refusal.</returns>
-    /// <exception cref="EnomApiException">Enom could not be reached or answered something the plugin cannot act on.</exception>
-    public async Task<OperationResult<RegistrarRefusalReason>> SetRegistrarLockAsync(RegistrarFlagContext context, CancellationToken ct)
+    /// <exception cref="EnomApiException">
+    /// Enom could not be reached or answered something the plugin cannot act on.
+    /// </exception>
+    public async Task<OperationResult<RegistrarRefusalReason>> SetRegistrarLockAsync(
+        RegistrarFlagContext context,
+        CancellationToken ct)
     {
         if (!EnomTargets.TryResolve(context.Connection, context.Domain, out var target, out var fault))
         {
@@ -200,8 +222,12 @@ internal sealed class EnomDomainOperations
     /// <param name="context">The account, the domain and the wanted state.</param>
     /// <param name="ct">Cancellation token.</param>
     /// <returns>Done, already applied, not found or a refusal.</returns>
-    /// <exception cref="EnomApiException">Enom could not be reached or answered something the plugin cannot act on.</exception>
-    public async Task<OperationResult<RegistrarRefusalReason>> SetAutoRenewAsync(RegistrarFlagContext context, CancellationToken ct)
+    /// <exception cref="EnomApiException">
+    /// Enom could not be reached or answered something the plugin cannot act on.
+    /// </exception>
+    public async Task<OperationResult<RegistrarRefusalReason>> SetAutoRenewAsync(
+        RegistrarFlagContext context,
+        CancellationToken ct)
     {
         if (!EnomTargets.TryResolve(context.Connection, context.Domain, out var target, out var fault))
         {
@@ -214,11 +240,15 @@ internal sealed class EnomDomainOperations
             context.Enabled);
     }
 
-    /// <summary>Checks that the saved credentials work. It answers instead of throwing when Enom cannot be reached.</summary>
+    /// <summary>
+    /// Checks that the saved credentials work. It answers instead of throwing when Enom cannot be reached.
+    /// </summary>
     /// <param name="context">The account to test.</param>
     /// <param name="ct">Cancellation token.</param>
     /// <returns>The outcome, with the number of domains when connected.</returns>
-    public async Task<PanelConnectionTestResult> TestConnectionAsync(RegistrarTestConnectionContext context, CancellationToken ct)
+    public async Task<PanelConnectionTestResult> TestConnectionAsync(
+        RegistrarTestConnectionContext context,
+        CancellationToken ct)
     {
         if (!EnomTargets.TryAccount(context.Connection, out var account))
         {
@@ -245,7 +275,9 @@ internal sealed class EnomDomainOperations
         }
     }
 
-    /// <summary>Builds the result of a registration or renewal that was refused for a reason found before Enom was asked.</summary>
+    /// <summary>
+    /// Builds the result of a registration or renewal that was refused for a reason found before Enom was asked.
+    /// </summary>
     /// <param name="reason">The reason.</param>
     /// <returns>The refusal.</returns>
     private static ValueResult<RegistrarOrder, RegistrarRefusalReason> Refused(RegistrarRefusalReason reason)

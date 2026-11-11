@@ -45,7 +45,9 @@ internal sealed class EnomQuery
         return Add(name, value ? On : Off);
     }
 
-    /// <summary>Adds a parameter only when it has a value; Enom reads a blank optional parameter as a value, so it is left out.</summary>
+    /// <summary>
+    /// Adds a parameter only when it has a value; Enom reads a blank optional parameter as a value, so it is left out.
+    /// </summary>
     /// <param name="name">The parameter name.</param>
     /// <param name="value">The value, or <see langword="null"/>.</param>
     /// <returns>This query.</returns>
@@ -67,7 +69,9 @@ internal sealed class EnomQuery
     /// <returns>The query string without a leading question mark.</returns>
     public string ToQueryString()
     {
-        return string.Join('&', _pairs.Select(pair => $"{Uri.EscapeDataString(pair.Key)}={Uri.EscapeDataString(pair.Value)}"));
+        return string.Join(
+            '&',
+            _pairs.Select(pair => $"{Uri.EscapeDataString(pair.Key)}={Uri.EscapeDataString(pair.Value)}"));
     }
 
     /// <summary>Prints the type name and nothing of the parameters.</summary>

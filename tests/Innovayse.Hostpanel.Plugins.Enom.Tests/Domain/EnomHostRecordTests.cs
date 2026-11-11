@@ -32,7 +32,11 @@ public class EnomHostRecordTests
     [Fact]
     public void Matches_MissingMailPreference_IsTheDefault()
     {
-        var withDefault = new EnomHostRecord(EnomHostType.Mx, "@", "mail.example.com.", EnomHostRecord.DefaultMxPreference);
+        var withDefault = new EnomHostRecord(
+            EnomHostType.Mx,
+            "@",
+            "mail.example.com.",
+            EnomHostRecord.DefaultMxPreference);
         var without = withDefault with { Preference = null };
 
         Assert.True(withDefault.Matches(without));

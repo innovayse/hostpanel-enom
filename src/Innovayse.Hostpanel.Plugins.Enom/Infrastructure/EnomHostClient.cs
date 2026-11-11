@@ -19,7 +19,10 @@ internal sealed class EnomHostClient : IEnomHostApi
     }
 
     /// <inheritdoc/>
-    public async Task<EnomAnswer<IReadOnlyList<EnomHostRecord>>> GetHostsAsync(EnomAccount account, EnomDomainName name, CancellationToken ct)
+    public async Task<EnomAnswer<IReadOnlyList<EnomHostRecord>>> GetHostsAsync(
+        EnomAccount account,
+        EnomDomainName name,
+        CancellationToken ct)
     {
         var envelope = await _transport.SendAsync(account, EnomCommand.GetHosts, EnomQueries.For(name), ct);
         if (envelope.Failure is { } kind)
@@ -30,7 +33,8 @@ internal sealed class EnomHostClient : IEnomHostApi
         var records = new List<EnomHostRecord>();
         foreach (var host in envelope.Body.Sections(EnomElements.Host))
         {
-            // A record of a type the plugin does not know cannot be written back, and writing the zone without it would delete it.
+            // A record of a type the plugin does not know cannot be written back, and writing the zone without it would
+            // delete it.
             if (!EnomWireNames.TryHostType(host.RequiredText(EnomElements.HostType), out var type))
             {
                 throw new EnomApiException(EnomApiFault.UnknownValue, EnomCommand.GetHosts);
@@ -47,7 +51,11 @@ internal sealed class EnomHostClient : IEnomHostApi
     }
 
     /// <inheritdoc/>
-    public async Task<EnomAnswer> SetHostsAsync(EnomAccount account, EnomDomainName name, IReadOnlyList<EnomHostRecord> records, CancellationToken ct)
+    public async Task<EnomAnswer> SetHostsAsync(
+        EnomAccount account,
+        EnomDomainName name,
+        IReadOnlyList<EnomHostRecord> records,
+        CancellationToken ct)
     {
         var query = EnomQueries.For(name);
         for (var index = 0; index < records.Count; index++)
@@ -55,7 +63,9 @@ internal sealed class EnomHostClient : IEnomHostApi
             var number = EnomParameters.FirstIndex + index;
             query
                 .Add(EnomQueries.Numbered(EnomParameters.HostNamePrefix, number), records[index].Name)
-                .Add(EnomQueries.Numbered(EnomParameters.RecordTypePrefix, number), EnomWireNames.HostType(records[index].Type))
+                .Add(
+                    EnomQueries.Numbered(EnomParameters.RecordTypePrefix, number),
+                    EnomWireNames.HostType(records[index].Type))
                 .Add(EnomQueries.Numbered(EnomParameters.AddressPrefix, number), records[index].Address);
             if (records[index].Preference is { } preference)
             {

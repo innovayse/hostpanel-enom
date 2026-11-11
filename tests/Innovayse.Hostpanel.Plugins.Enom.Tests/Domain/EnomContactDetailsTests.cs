@@ -7,7 +7,17 @@ public class EnomContactDetailsTests
 {
     /// <summary>A contact with recognisable personal data.</summary>
     private static readonly EnomContactDetails Contact = new(
-        "Ada", "Lovelace", "Analytical Engines", "ada@example.test", "+1.5550100", "1 Example Street", "Floor 2", "Example City", "Example State", "00000", "US");
+        "Ada",
+        "Lovelace",
+        "Analytical Engines",
+        "ada@example.test",
+        "+1.5550100",
+        "1 Example Street",
+        "Floor 2",
+        "Example City",
+        "Example State",
+        "00000",
+        "US");
 
     /// <summary>Spelling differences that carry no meaning do not make a different contact.</summary>
     [Fact]
@@ -33,7 +43,12 @@ public class EnomContactDetailsTests
     {
         var printed = Contact.ToString();
 
-        foreach (var secret in new[] { "Ada", "Lovelace", "Analytical", "ada@example.test", "5550100", "Example Street", "Floor", "Example City", "Example State" })
+        string[] secrets =
+        [
+            "Ada", "Lovelace", "Analytical", "ada@example.test", "5550100", "Example Street", "Floor", "Example City",
+            "Example State",
+        ];
+        foreach (var secret in secrets)
         {
             Assert.DoesNotContain(secret, printed, StringComparison.Ordinal);
         }

@@ -9,7 +9,8 @@ namespace Innovayse.Hostpanel.Plugins.Enom.Domain;
 internal static class EnomDates
 {
     /// <summary>
-    /// The shapes Enom writes dates in: month first with a twelve hour clock, as in the expiry of a domain, and the ISO like
+    /// The shapes Enom writes dates in: month first with a twelve hour clock, as in the expiry of a domain, and the ISO
+    /// like
     /// shapes of its order answers and registry dates.
     /// </summary>
     private static readonly string[] Formats =

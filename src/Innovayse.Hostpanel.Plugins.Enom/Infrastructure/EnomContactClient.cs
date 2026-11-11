@@ -19,7 +19,10 @@ internal sealed class EnomContactClient : IEnomContactApi
     }
 
     /// <inheritdoc/>
-    public async Task<EnomAnswer<EnomContacts>> GetContactsAsync(EnomAccount account, EnomDomainName name, CancellationToken ct)
+    public async Task<EnomAnswer<EnomContacts>> GetContactsAsync(
+        EnomAccount account,
+        EnomDomainName name,
+        CancellationToken ct)
     {
         var envelope = await _transport.SendAsync(account, EnomCommand.GetContacts, EnomQueries.For(name), ct);
         if (envelope.Failure is { } kind)
@@ -37,7 +40,11 @@ internal sealed class EnomContactClient : IEnomContactApi
     }
 
     /// <inheritdoc/>
-    public async Task<EnomAnswer> SetRegistrantAsync(EnomAccount account, EnomDomainName name, EnomContactDetails registrant, CancellationToken ct)
+    public async Task<EnomAnswer> SetRegistrantAsync(
+        EnomAccount account,
+        EnomDomainName name,
+        EnomContactDetails registrant,
+        CancellationToken ct)
     {
         var query = EnomQueries.For(name)
             .Add(EnomParameters.ContactType, EnomParameters.RegistrantContactType)
@@ -47,7 +54,10 @@ internal sealed class EnomContactClient : IEnomContactApi
     }
 
     /// <inheritdoc/>
-    public async Task<EnomAnswer<EnomWhois>> GetWhoisAsync(EnomAccount account, EnomDomainName name, CancellationToken ct)
+    public async Task<EnomAnswer<EnomWhois>> GetWhoisAsync(
+        EnomAccount account,
+        EnomDomainName name,
+        CancellationToken ct)
     {
         var envelope = await _transport.SendAsync(account, EnomCommand.GetWhoisContact, EnomQueries.For(name), ct);
         if (envelope.Failure is { } kind)
@@ -68,7 +78,8 @@ internal sealed class EnomContactClient : IEnomContactApi
     }
 
     /// <summary>
-    /// Reads a registrant contact. The members are written behind the prefix <c>Registrant</c> in the WHOIS answer and bare in
+    /// Reads a registrant contact. The members are written behind the prefix <c>Registrant</c> in the WHOIS answer and
+    /// bare in
     /// the contact answer's samples, so both are tried. A section with no name and no e-mail address holds no contact.
     /// </summary>
     /// <param name="scope">The element that holds the contact fields.</param>

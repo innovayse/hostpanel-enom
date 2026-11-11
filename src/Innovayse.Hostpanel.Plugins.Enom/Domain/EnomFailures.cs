@@ -5,14 +5,17 @@ namespace Innovayse.Hostpanel.Plugins.Enom.Domain;
 /// <summary>
 /// Decides what an Enom error answer means. It reads only numbers: Enom's six digit response numbers by their parts and
 /// the registry return code. It never reads the error text, because the text echoes what the caller sent and so can be
-/// made to say anything. An answer that none of these rules recognises is not a refusal the plugin may report; the caller
+/// made to say anything. An answer that none of these rules recognises is not a refusal the plugin may report; the
+/// caller
 /// throws for it.
 /// </summary>
 internal static class EnomFailures
 {
     /// <summary>Classifies one response number as a final refusal.</summary>
     /// <param name="number">The response number.</param>
-    /// <returns>The refusal, or <see langword="null"/> when the number is not one the plugin recognises as final.</returns>
+    /// <returns>
+    /// The refusal, or <see langword="null"/> when the number is not one the plugin recognises as final.
+    /// </returns>
     public static EnomFailureKind? Classify(EnomResponseNumber number)
     {
         var parameter = number.Parameter;
@@ -46,7 +49,9 @@ internal static class EnomFailures
 
     /// <summary>Classifies a registry return code as a final refusal.</summary>
     /// <param name="rrpCode">The registry return code of the answer.</param>
-    /// <returns>The refusal, or <see langword="null"/> when the code is not one the plugin recognises as final.</returns>
+    /// <returns>
+    /// The refusal, or <see langword="null"/> when the code is not one the plugin recognises as final.
+    /// </returns>
     public static EnomFailureKind? Classify(int rrpCode)
     {
         return rrpCode switch
@@ -66,7 +71,9 @@ internal static class EnomFailures
         };
     }
 
-    /// <summary>Tells whether a response number reports a temporary fault, so that the same request may work later.</summary>
+    /// <summary>
+    /// Tells whether a response number reports a temporary fault, so that the same request may work later.
+    /// </summary>
     /// <param name="number">The response number.</param>
     /// <returns><see langword="true"/> for a fault of Enom or of the way to it.</returns>
     public static bool IsTransient(EnomResponseNumber number)
@@ -92,19 +99,25 @@ internal static class EnomFailures
             or EnomRrpCodes.ProxyUnavailable;
     }
 
-    /// <summary>Classifies a number by the parameter it is about, once the rules that hold for every parameter did not apply.</summary>
+    /// <summary>
+    /// Classifies a number by the parameter it is about, once the rules that hold for every parameter did not apply.
+    /// </summary>
     /// <param name="number">The response number.</param>
     /// <returns>The refusal, or <see langword="null"/>.</returns>
     private static EnomFailureKind? ClassifyByParameter(EnomResponseNumber number)
     {
         var parameter = number.Parameter;
         var error = number.Error;
-        if (parameter == EnomResponseParameter.Tld && error is EnomResponseError.Invalid or EnomResponseError.NotAvailable or EnomResponseError.NotFound)
+        if (parameter == EnomResponseParameter.Tld
+            && error is EnomResponseError.Invalid or EnomResponseError.NotAvailable or EnomResponseError.NotFound)
         {
             return EnomFailureKind.TldNotSupported;
         }
 
-        if (parameter is EnomResponseParameter.Sld or EnomResponseParameter.Tld or EnomResponseParameter.DomainName or EnomResponseParameter.DomainNameId)
+        if (parameter is EnomResponseParameter.Sld
+            or EnomResponseParameter.Tld
+            or EnomResponseParameter.DomainName
+            or EnomResponseParameter.DomainNameId)
         {
             return error switch
             {
@@ -114,29 +127,38 @@ internal static class EnomFailures
             };
         }
 
-        if (parameter is EnomResponseParameter.NameServerName or EnomResponseParameter.NameServerAddress or EnomResponseParameter.NameServers
-            && error is EnomResponseError.Missing or EnomResponseError.OutOfRange or EnomResponseError.Invalid or EnomResponseError.TypeMismatch
-                or EnomResponseError.NotAvailable or EnomResponseError.NotFound)
+        if (parameter is EnomResponseParameter.NameServerName
+                or EnomResponseParameter.NameServerAddress
+                or EnomResponseParameter.NameServers
+            && (IsMalformedValue(error) || error is EnomResponseError.NotAvailable or EnomResponseError.NotFound))
         {
             return EnomFailureKind.NameserverRejected;
         }
 
         if ((number.IsContactField()
-                || parameter is EnomResponseParameter.RegistrantContact or EnomResponseParameter.ContactGeneric or EnomResponseParameter.ContactInformation)
+                || parameter is EnomResponseParameter.RegistrantContact
+                    or EnomResponseParameter.ContactGeneric
+                    or EnomResponseParameter.ContactInformation)
             && IsMalformedValue(error))
         {
             return EnomFailureKind.ContactRejected;
         }
 
-        if (parameter is EnomResponseParameter.HostRecords or EnomResponseParameter.HostName or EnomResponseParameter.HostAddress
-                or EnomResponseParameter.MxPreference or EnomResponseParameter.RecordType
+        if (parameter is EnomResponseParameter.HostRecords
+                or EnomResponseParameter.HostName
+                or EnomResponseParameter.HostAddress
+                or EnomResponseParameter.MxPreference
+                or EnomResponseParameter.RecordType
             && IsMalformedValue(error))
         {
             return EnomFailureKind.DnsRecordRejected;
         }
 
         if (parameter is EnomResponseParameter.AuthorizationAnswer or EnomResponseParameter.Authorization
-            && error is EnomResponseError.Invalid or EnomResponseError.Declined or EnomResponseError.NotFound or EnomResponseError.Missing)
+            && error is EnomResponseError.Invalid
+                or EnomResponseError.Declined
+                or EnomResponseError.NotFound
+                or EnomResponseError.Missing)
         {
             return EnomFailureKind.EppRejected;
         }
@@ -146,7 +168,9 @@ internal static class EnomFailures
 
     /// <summary>Classifies a policy refusal.</summary>
     /// <param name="number">The response number.</param>
-    /// <returns><see cref="EnomFailureKind.PolicyViolation"/> for a policy error, otherwise <see langword="null"/>.</returns>
+    /// <returns>
+    /// <see cref="EnomFailureKind.PolicyViolation"/> for a policy error, otherwise <see langword="null"/>.
+    /// </returns>
     private static EnomFailureKind? ClassifyPolicy(EnomResponseNumber number)
     {
         return number.Error == EnomResponseError.PolicyViolation || number.Origin == EnomResponseSystem.Policy
@@ -159,6 +183,9 @@ internal static class EnomFailures
     /// <returns><see langword="true"/> for a missing, out of range, invalid or mistyped value.</returns>
     private static bool IsMalformedValue(EnomResponseError error)
     {
-        return error is EnomResponseError.Missing or EnomResponseError.OutOfRange or EnomResponseError.Invalid or EnomResponseError.TypeMismatch;
+        return error is EnomResponseError.Missing
+            or EnomResponseError.OutOfRange
+            or EnomResponseError.Invalid
+            or EnomResponseError.TypeMismatch;
     }
 }

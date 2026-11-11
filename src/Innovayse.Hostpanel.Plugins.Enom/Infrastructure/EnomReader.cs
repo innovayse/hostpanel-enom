@@ -6,7 +6,8 @@ using Innovayse.Hostpanel.Plugins.Enom.Domain.Enums;
 namespace Innovayse.Hostpanel.Plugins.Enom.Infrastructure;
 
 /// <summary>
-/// Reads values out of an element of an Enom answer. Element names are compared without regard to case, because Enom does
+/// Reads values out of an element of an Enom answer. Element names are compared without regard to case, because Enom
+/// does
 /// not write them the same way in every command. A value that is missing where the plugin needs one, or that holds
 /// something outside what the plugin understands, is an <see cref="EnomApiException"/>: the plugin does not guess.
 /// </summary>
@@ -67,7 +68,9 @@ internal sealed class EnomReader
     /// <returns>A reader for each such element, in document order.</returns>
     public IReadOnlyList<EnomReader> Sections(string name)
     {
-        return _scope.Elements().Where(child => Is(child, name)).Select(child => new EnomReader(child, _command)).ToList();
+        return _scope.Elements().Where(
+            child => Is(child,
+            name)).Select(child => new EnomReader(child, _command)).ToList();
     }
 
     /// <summary>Reads the text of a child element.</summary>
@@ -147,7 +150,9 @@ internal sealed class EnomReader
     /// <summary>Reads a whole number child element the answer must have.</summary>
     /// <param name="name">The element name.</param>
     /// <returns>The number.</returns>
-    /// <exception cref="EnomApiException">The element is missing or holds something that is not a whole number.</exception>
+    /// <exception cref="EnomApiException">
+    /// The element is missing or holds something that is not a whole number.
+    /// </exception>
     public long RequiredNumber(string name)
     {
         return Number(name) ?? throw new EnomApiException(EnomApiFault.Malformed, _command);
@@ -182,7 +187,9 @@ internal sealed class EnomReader
     /// <summary>Reads a date child element the answer must have.</summary>
     /// <param name="name">The element name.</param>
     /// <returns>The moment.</returns>
-    /// <exception cref="EnomApiException">The element is missing or holds a date in no shape the plugin knows.</exception>
+    /// <exception cref="EnomApiException">
+    /// The element is missing or holds a date in no shape the plugin knows.
+    /// </exception>
     public DateTimeOffset RequiredDate(string name)
     {
         return Date(name) ?? throw new EnomApiException(EnomApiFault.Malformed, _command);
@@ -193,7 +200,9 @@ internal sealed class EnomReader
     /// <returns>The trimmed texts of the elements, in document order.</returns>
     public IReadOnlyList<string> AllTexts(string name)
     {
-        return _scope.Descendants().Where(element => Is(element, name)).Select(element => element.Value.Trim()).ToList();
+        return _scope.Descendants().Where(
+            element => Is(element,
+            name)).Select(element => element.Value.Trim()).ToList();
     }
 
     /// <summary>Tells whether an element has a name, without regard to case.</summary>

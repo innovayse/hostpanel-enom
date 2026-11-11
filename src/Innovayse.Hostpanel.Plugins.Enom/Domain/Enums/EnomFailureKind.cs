@@ -1,7 +1,8 @@
 namespace Innovayse.Hostpanel.Plugins.Enom.Domain.Enums;
 
 /// <summary>
-/// The final refusals the plugin recognises in an Enom error answer. Anything else Enom can say, a temporary fault or an
+/// The final refusals the plugin recognises in an Enom error answer. Anything else Enom can say, a temporary fault or
+/// an
 /// answer the plugin cannot read, is not a kind: the plugin throws for it. Values start at 1; 0 is not a kind.
 /// </summary>
 internal enum EnomFailureKind
@@ -36,9 +37,13 @@ internal enum EnomFailureKind
     /// <summary>The authorization code of a transfer was rejected.</summary>
     EppRejected = 10,
 
-    /// <summary>A policy of the registry or of Enom forbids the operation, for example a locked or recently transferred domain.</summary>
+    /// <summary>
+    /// A policy of the registry or of Enom forbids the operation, for example a locked or recently transferred domain.
+    /// </summary>
     PolicyViolation = 11,
 
-    /// <summary>The domain's top level domain does not allow a service the operation needs, such as the privacy service.</summary>
+    /// <summary>
+    /// The domain's top level domain does not allow a service the operation needs, such as the privacy service.
+    /// </summary>
     ServiceNotOffered = 12,
 }

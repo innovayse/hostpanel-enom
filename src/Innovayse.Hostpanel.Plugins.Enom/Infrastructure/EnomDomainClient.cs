@@ -19,9 +19,14 @@ internal sealed class EnomDomainClient : IEnomDomainApi
     }
 
     /// <inheritdoc/>
-    public async Task<EnomAnswer<EnomAvailability>> CheckAsync(EnomAccount account, EnomDomainName name, CancellationToken ct)
+    public async Task<EnomAnswer<EnomAvailability>> CheckAsync(
+        EnomAccount account,
+        EnomDomainName name,
+        CancellationToken ct)
     {
-        var query = EnomQueries.For(name).Add(EnomParameters.Version, EnomParameters.CheckVersion).AddFlag(EnomParameters.IncludeProperties, true);
+        var query = EnomQueries.For(name)
+            .Add(EnomParameters.Version, EnomParameters.CheckVersion)
+            .AddFlag(EnomParameters.IncludeProperties, true);
         var envelope = await _transport.SendAsync(account, EnomCommand.Check, query, ct);
         if (envelope.Failure is { } kind)
         {
@@ -48,7 +53,10 @@ internal sealed class EnomDomainClient : IEnomDomainApi
     }
 
     /// <inheritdoc/>
-    public async Task<EnomAnswer<EnomDomainInfo>> GetInfoAsync(EnomAccount account, EnomDomainName name, CancellationToken ct)
+    public async Task<EnomAnswer<EnomDomainInfo>> GetInfoAsync(
+        EnomAccount account,
+        EnomDomainName name,
+        CancellationToken ct)
     {
         var envelope = await _transport.SendAsync(account, EnomCommand.GetDomainInfo, EnomQueries.For(name), ct);
         if (envelope.Failure is { } kind)
@@ -57,7 +65,11 @@ internal sealed class EnomDomainClient : IEnomDomainApi
         }
 
         var status = envelope.Body.RequiredSection(EnomElements.GetDomainInfo, EnomElements.Status);
-        if (!string.Equals(status.RequiredText(EnomElements.RegistrationStatus), EnomElements.RegisteredStatus, StringComparison.OrdinalIgnoreCase))
+        if (
+            !string.Equals(
+                status.RequiredText(EnomElements.RegistrationStatus),
+                EnomElements.RegisteredStatus,
+                StringComparison.OrdinalIgnoreCase))
         {
             throw new EnomApiException(EnomApiFault.UnknownValue, EnomCommand.GetDomainInfo);
         }
@@ -66,7 +78,10 @@ internal sealed class EnomDomainClient : IEnomDomainApi
     }
 
     /// <inheritdoc/>
-    public async Task<EnomAnswer<EnomOrder>> PurchaseAsync(EnomAccount account, EnomPurchase purchase, CancellationToken ct)
+    public async Task<EnomAnswer<EnomOrder>> PurchaseAsync(
+        EnomAccount account,
+        EnomPurchase purchase,
+        CancellationToken ct)
     {
         var query = EnomQueries.For(purchase.Name)
             .Add(EnomParameters.NumYears, purchase.Years)
@@ -81,7 +96,9 @@ internal sealed class EnomDomainClient : IEnomDomainApi
 
         for (var index = 0; index < purchase.Nameservers.Count; index++)
         {
-            query.Add(EnomQueries.Numbered(EnomParameters.NameserverPrefix, EnomParameters.FirstIndex + index), purchase.Nameservers[index]);
+            query.Add(
+                EnomQueries.Numbered(EnomParameters.NameserverPrefix, EnomParameters.FirstIndex + index),
+                purchase.Nameservers[index]);
         }
 
         var envelope = await _transport.SendAsync(account, EnomCommand.Purchase, query, ct);
@@ -91,16 +108,22 @@ internal sealed class EnomDomainClient : IEnomDomainApi
         }
 
         // Anything but a real time success, a queued order included, is not an order the plugin can follow.
-        if (envelope.RrpCode != EnomRrpCodes.Success || !EnomWireNames.TryOrderStatus(envelope.Body.Text(EnomElements.OrderStatus), out var status))
+        if (envelope.RrpCode != EnomRrpCodes.Success
+            || !EnomWireNames.TryOrderStatus(envelope.Body.Text(EnomElements.OrderStatus), out var status))
         {
             throw new EnomApiException(EnomApiFault.UnknownValue, EnomCommand.Purchase);
         }
 
-        return EnomAnswer<EnomOrder>.Ok(new EnomOrder(status, envelope.Body.Section(EnomElements.DomainInfo)?.Date(EnomElements.RegistryExpDate)));
+        return EnomAnswer<EnomOrder>.Ok(
+            new EnomOrder(status, envelope.Body.Section(EnomElements.DomainInfo)?.Date(EnomElements.RegistryExpDate)));
     }
 
     /// <inheritdoc/>
-    public async Task<EnomAnswer<EnomExtension>> ExtendAsync(EnomAccount account, EnomDomainName name, int years, CancellationToken ct)
+    public async Task<EnomAnswer<EnomExtension>> ExtendAsync(
+        EnomAccount account,
+        EnomDomainName name,
+        int years,
+        CancellationToken ct)
     {
         var query = EnomQueries.For(name).Add(EnomParameters.NumYears, years);
         var envelope = await _transport.SendAsync(account, EnomCommand.Extend, query, ct);
@@ -114,11 +137,15 @@ internal sealed class EnomDomainClient : IEnomDomainApi
             throw new EnomApiException(EnomApiFault.UnknownValue, EnomCommand.Extend);
         }
 
-        return EnomAnswer<EnomExtension>.Ok(new EnomExtension(envelope.Body.Section(EnomElements.DomainInfo)?.Date(EnomElements.RegistryExpDate)));
+        return EnomAnswer<EnomExtension>.Ok(
+            new EnomExtension(envelope.Body.Section(EnomElements.DomainInfo)?.Date(EnomElements.RegistryExpDate)));
     }
 
     /// <inheritdoc/>
-    public async Task<EnomAnswer<EnomFlag>> GetRegistrarLockAsync(EnomAccount account, EnomDomainName name, CancellationToken ct)
+    public async Task<EnomAnswer<EnomFlag>> GetRegistrarLockAsync(
+        EnomAccount account,
+        EnomDomainName name,
+        CancellationToken ct)
     {
         var envelope = await _transport.SendAsync(account, EnomCommand.GetRegLock, EnomQueries.For(name), ct);
         return envelope.Failure is { } kind
@@ -127,7 +154,11 @@ internal sealed class EnomDomainClient : IEnomDomainApi
     }
 
     /// <inheritdoc/>
-    public async Task<EnomAnswer> SetRegistrarLockAsync(EnomAccount account, EnomDomainName name, bool locked, CancellationToken ct)
+    public async Task<EnomAnswer> SetRegistrarLockAsync(
+        EnomAccount account,
+        EnomDomainName name,
+        bool locked,
+        CancellationToken ct)
     {
         // Enom words the parameter the other way round: it says whether the domain is unlocked.
         var query = EnomQueries.For(name).AddFlag(EnomParameters.UnlockRegistrar, !locked);
@@ -136,7 +167,10 @@ internal sealed class EnomDomainClient : IEnomDomainApi
     }
 
     /// <inheritdoc/>
-    public async Task<EnomAnswer<EnomFlag>> GetAutoRenewAsync(EnomAccount account, EnomDomainName name, CancellationToken ct)
+    public async Task<EnomAnswer<EnomFlag>> GetAutoRenewAsync(
+        EnomAccount account,
+        EnomDomainName name,
+        CancellationToken ct)
     {
         var envelope = await _transport.SendAsync(account, EnomCommand.GetRenew, EnomQueries.For(name), ct);
         if (envelope.Failure is { } kind)
@@ -150,7 +184,11 @@ internal sealed class EnomDomainClient : IEnomDomainApi
     }
 
     /// <inheritdoc/>
-    public async Task<EnomAnswer> SetAutoRenewAsync(EnomAccount account, EnomDomainName name, bool enabled, CancellationToken ct)
+    public async Task<EnomAnswer> SetAutoRenewAsync(
+        EnomAccount account,
+        EnomDomainName name,
+        bool enabled,
+        CancellationToken ct)
     {
         var query = EnomQueries.For(name).AddFlag(EnomParameters.RenewFlag, enabled);
         var envelope = await _transport.SendAsync(account, EnomCommand.SetRenew, query, ct);
@@ -166,6 +204,8 @@ internal sealed class EnomDomainClient : IEnomDomainApi
             return EnomAnswer<EnomBalance>.Failed(kind);
         }
 
-        return EnomAnswer<EnomBalance>.Ok(new EnomBalance(envelope.Body.Integer(EnomElements.DomainCount) ?? throw new EnomApiException(EnomApiFault.Malformed, EnomCommand.GetBalance)));
+        var count = envelope.Body.Integer(EnomElements.DomainCount)
+            ?? throw new EnomApiException(EnomApiFault.Malformed, EnomCommand.GetBalance);
+        return EnomAnswer<EnomBalance>.Ok(new EnomBalance(count));
     }
 }

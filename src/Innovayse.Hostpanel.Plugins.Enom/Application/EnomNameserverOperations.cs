@@ -23,8 +23,12 @@ internal sealed class EnomNameserverOperations
     /// <param name="context">The account, the domain and the complete list.</param>
     /// <param name="ct">Cancellation token.</param>
     /// <returns>Done, already applied, not found or a refusal.</returns>
-    /// <exception cref="EnomApiException">Enom could not be reached or answered something the plugin cannot act on.</exception>
-    public async Task<OperationResult<RegistrarRefusalReason>> SetNameserversAsync(RegistrarNameserversContext context, CancellationToken ct)
+    /// <exception cref="EnomApiException">
+    /// Enom could not be reached or answered something the plugin cannot act on.
+    /// </exception>
+    public async Task<OperationResult<RegistrarRefusalReason>> SetNameserversAsync(
+        RegistrarNameserversContext context,
+        CancellationToken ct)
     {
         if (!EnomTargets.TryResolve(context.Connection, context.Domain, out var target, out var fault))
         {
@@ -68,12 +72,18 @@ internal sealed class EnomNameserverOperations
     /// <param name="context">The account, the domain and the wanted state.</param>
     /// <param name="ct">Cancellation token.</param>
     /// <returns>
-    /// Done or already applied for the switch on, already applied for the switch off on a domain Enom does not host, not
-    /// supported for the switch off on a domain Enom hosts (Enom has no separate off: the host must name the nameservers
+    /// Done or already applied for the switch on, already applied for the switch off on a domain Enom does not host,
+    /// not
+    /// supported for the switch off on a domain Enom hosts (Enom has no separate off: the host must name the
+    /// nameservers
     /// the domain moves to), not found or a refusal.
     /// </returns>
-    /// <exception cref="EnomApiException">Enom could not be reached or answered something the plugin cannot act on.</exception>
-    public async Task<OperationResult<RegistrarRefusalReason>> SetDnsManagementAsync(RegistrarFlagContext context, CancellationToken ct)
+    /// <exception cref="EnomApiException">
+    /// Enom could not be reached or answered something the plugin cannot act on.
+    /// </exception>
+    public async Task<OperationResult<RegistrarRefusalReason>> SetDnsManagementAsync(
+        RegistrarFlagContext context,
+        CancellationToken ct)
     {
         if (!EnomTargets.TryResolve(context.Connection, context.Domain, out var target, out var fault))
         {

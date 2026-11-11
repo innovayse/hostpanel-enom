@@ -3,7 +3,10 @@ using Innovayse.Hostpanel.Plugins.Enom.Domain;
 
 namespace Innovayse.Hostpanel.Plugins.Enom.Application;
 
-/// <summary>Reads the addresses of an e-mail forwarding rule the way Enom wants them: a mailbox name at the domain, and a destination.</summary>
+/// <summary>
+/// Reads the addresses of an e-mail forwarding rule the way Enom wants them: a mailbox name at the domain, and a
+/// destination.
+/// </summary>
 internal static class EnomForwardingAddresses
 {
     /// <summary>The sign between the mailbox name and the domain.</summary>
@@ -28,7 +31,8 @@ internal static class EnomForwardingAddresses
             return false;
         }
 
-        if (name.Length is 0 or > EnomLimits.MaxForwardingAliasLength || name.Any(c => char.IsWhiteSpace(c) || c == AtSign))
+        if (name.Length is 0 or > EnomLimits.MaxForwardingAliasLength
+            || name.Any(c => char.IsWhiteSpace(c) || c == AtSign))
         {
             return false;
         }
@@ -37,7 +41,9 @@ internal static class EnomForwardingAddresses
         return true;
     }
 
-    /// <summary>Tells whether a text can be the destination of a rule: an address with a mailbox name and a host.</summary>
+    /// <summary>
+    /// Tells whether a text can be the destination of a rule: an address with a mailbox name and a host.
+    /// </summary>
     /// <param name="destination">The destination.</param>
     /// <returns><see langword="true"/> for one at sign with text on both sides and no white space.</returns>
     public static bool IsDestination(string destination)

@@ -13,7 +13,9 @@ public class PluginManifestTests
     /// <summary>The settings the host turns into the registrar connection of every call.</summary>
     private static readonly string[] ConnectionSettings = ["account_name", "api_key", "test_mode"];
 
-    /// <summary>Reads the manifest the way the SDK types describe it: camelCase names, enum names in any case.</summary>
+    /// <summary>
+    /// Reads the manifest the way the SDK types describe it: camelCase names, enum names in any case.
+    /// </summary>
     private static readonly JsonSerializerOptions Options = new(JsonSerializerDefaults.Web)
     {
         Converters = { new JsonStringEnumConverter(JsonNamingPolicy.CamelCase) },
@@ -24,7 +26,9 @@ public class PluginManifestTests
     private static PluginManifest Load()
     {
         var text = File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "plugin.json"));
-        return JsonSerializer.Deserialize<PluginManifest>(text, Options) ?? throw new InvalidOperationException("The manifest is empty.");
+        return JsonSerializer.Deserialize<PluginManifest>(
+            text,
+            Options) ?? throw new InvalidOperationException("The manifest is empty.");
     }
 
     /// <summary>The manifest declares version 2, a registrar plugin, and the plugin id.</summary>
@@ -41,7 +45,9 @@ public class PluginManifestTests
         Assert.True(manifest.ShowInIntegrations);
     }
 
-    /// <summary>The entry point names the registrar class, and that class implements every interface the capabilities promise.</summary>
+    /// <summary>
+    /// The entry point names the registrar class, and that class implements every interface the capabilities promise.
+    /// </summary>
     [Fact]
     public void Manifest_EntryPointImplementsTheCapabilities()
     {
@@ -81,10 +87,15 @@ public class PluginManifestTests
         var assemblyVersion = typeof(EnomRegistrar).Assembly.GetName().Version;
 
         Assert.NotNull(assemblyVersion);
-        Assert.Equal(Version.Parse(Load().Version), new Version(assemblyVersion.Major, assemblyVersion.Minor, assemblyVersion.Build));
+        Assert.Equal(
+            Version.Parse(Load().Version),
+            new Version(assemblyVersion.Major, assemblyVersion.Minor, assemblyVersion.Build));
     }
 
-    /// <summary>The settings are exactly the ones the connection is made of, typed: the token is a secret, and test mode is a switch.</summary>
+    /// <summary>
+    /// The settings are exactly the ones the connection is made of, typed: the token is a secret, and test mode is a
+    /// switch.
+    /// </summary>
     [Fact]
     public void Manifest_DeclaresTheConnectionSettings()
     {
@@ -111,7 +122,10 @@ public class PluginManifestTests
             Assert.Equal(
                 locales["en"].Keys.OrderBy(k => k, StringComparer.Ordinal).ToArray(),
                 texts.Keys.OrderBy(k => k, StringComparer.Ordinal).ToArray());
-            Assert.All(texts.Values, text => Assert.False(string.IsNullOrWhiteSpace(text), $"A text of locale {name} is empty."));
+            Assert.All(
+                texts.Values,
+                text => Assert.False(string.IsNullOrWhiteSpace(text),
+                $"A text of locale {name} is empty."));
         }
     }
 
@@ -129,7 +143,10 @@ public class PluginManifestTests
         }
     }
 
-    /// <summary>The icon the manifest names ships with the plugin and is a plain SVG with a title and no script or outside reference.</summary>
+    /// <summary>
+    /// The icon the manifest names ships with the plugin and is a plain SVG with a title and no script or outside
+    /// reference.
+    /// </summary>
     [Fact]
     public void Manifest_IconIsAPlainSvgFile()
     {

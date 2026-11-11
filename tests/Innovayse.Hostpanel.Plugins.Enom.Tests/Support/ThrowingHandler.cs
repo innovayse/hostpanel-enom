@@ -1,6 +1,8 @@
 namespace Innovayse.Hostpanel.Plugins.Enom.Tests.Support;
 
-/// <summary>A fake HTTP boundary that fails every request with a given exception, as a network that cannot be reached does.</summary>
+/// <summary>
+/// A fake HTTP boundary that fails every request with a given exception, as a network that cannot be reached does.
+/// </summary>
 internal sealed class ThrowingHandler : HttpMessageHandler
 {
     /// <summary>The exception every request fails with.</summary>
@@ -17,7 +19,9 @@ internal sealed class ThrowingHandler : HttpMessageHandler
     /// <param name="request">The request.</param>
     /// <param name="cancellationToken">Cancellation token.</param>
     /// <returns>Never returns normally.</returns>
-    protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+    protected override Task<HttpResponseMessage> SendAsync(
+        HttpRequestMessage request,
+        CancellationToken cancellationToken)
     {
         throw _failure;
     }

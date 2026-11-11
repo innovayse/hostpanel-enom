@@ -1,6 +1,9 @@
 namespace Innovayse.Hostpanel.Plugins.Enom.Infrastructure.Configuration;
 
-/// <summary>The names of the elements of Enom's XML answers that the plugin reads, defined once. Names are compared without regard to case.</summary>
+/// <summary>
+/// The names of the elements of Enom's XML answers that the plugin reads, defined once. Names are compared without
+/// regard to case.
+/// </summary>
 internal static class EnomElements
 {
     /// <summary>The root element of every answer.</summary>

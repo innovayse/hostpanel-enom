@@ -1,7 +1,8 @@
 namespace Innovayse.Hostpanel.Plugins.Enom.Infrastructure.Configuration;
 
 /// <summary>
-/// The names of a contact's fields. Enom writes them behind a prefix such as <c>Registrant</c> in requests and in the WHOIS
+/// The names of a contact's fields. Enom writes them behind a prefix such as <c>Registrant</c> in requests and in the
+/// WHOIS
 /// answer, and some answers write them bare; the reader tries both, and the writer sends the prefixed names.
 /// </summary>
 internal static class EnomContactFields

@@ -1,6 +1,8 @@
 namespace Innovayse.Hostpanel.Plugins.Enom.Domain.Enums;
 
-/// <summary>Why a call to Enom ended without an answer the plugin can act on. Values start at 1; 0 is not a fault.</summary>
+/// <summary>
+/// Why a call to Enom ended without an answer the plugin can act on. Values start at 1; 0 is not a fault.
+/// </summary>
 internal enum EnomApiFault
 {
     /// <summary>The request could not be sent or the connection failed.</summary>

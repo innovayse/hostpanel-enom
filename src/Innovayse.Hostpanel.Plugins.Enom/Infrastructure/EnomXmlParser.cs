@@ -12,7 +12,9 @@ namespace Innovayse.Hostpanel.Plugins.Enom.Infrastructure;
 /// </summary>
 internal static class EnomXmlParser
 {
-    /// <summary>The most characters an answer may hold; the largest legitimate answers are lists of domains or records.</summary>
+    /// <summary>
+    /// The most characters an answer may hold; the largest legitimate answers are lists of domains or records.
+    /// </summary>
     private const long MaxCharacters = 4_000_000;
 
     /// <summary>The settings every answer is read with.</summary>
@@ -29,7 +31,9 @@ internal static class EnomXmlParser
     /// <param name="stream">The body of the HTTP answer.</param>
     /// <param name="command">The command the answer belongs to.</param>
     /// <returns>The answer, with no failure set: classifying a refusal is the caller's business.</returns>
-    /// <exception cref="EnomApiException">The body is not the XML document of Enom's API, or says it did not arrive whole.</exception>
+    /// <exception cref="EnomApiException">
+    /// The body is not the XML document of Enom's API, or says it did not arrive whole.
+    /// </exception>
     public static EnomEnvelope Parse(Stream stream, EnomCommand command)
     {
         XDocument document;
@@ -43,7 +47,8 @@ internal static class EnomXmlParser
             throw new EnomApiException(EnomApiFault.Malformed, command);
         }
 
-        if (document.Root is not { } root || !string.Equals(root.Name.LocalName, EnomElements.Root, StringComparison.OrdinalIgnoreCase))
+        if (document.Root is not { } root
+            || !string.Equals(root.Name.LocalName, EnomElements.Root, StringComparison.OrdinalIgnoreCase))
         {
             throw new EnomApiException(EnomApiFault.Malformed, command);
         }
@@ -65,6 +70,11 @@ internal static class EnomXmlParser
         }
 
         var rrpCode = body.Number(EnomElements.RrpCode);
-        return new EnomEnvelope(body, (int)Math.Min(errorCount, int.MaxValue), numbers, rrpCode is { } code ? (int)Math.Min(code, int.MaxValue) : null, null);
+        return new EnomEnvelope(
+            body,
+            (int)Math.Min(errorCount, int.MaxValue),
+            numbers,
+            rrpCode is { } code ? (int)Math.Min(code, int.MaxValue) : null,
+            null);
     }
 }

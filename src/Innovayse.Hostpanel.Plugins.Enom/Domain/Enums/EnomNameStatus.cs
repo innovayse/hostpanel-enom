@@ -9,6 +9,8 @@ internal enum EnomNameStatus
     /// <summary>The name is registered.</summary>
     Registered = 2,
 
-    /// <summary>The name is free but not for sale at the ordinary price: a premium name or one in an early access period.</summary>
+    /// <summary>
+    /// The name is free but not for sale at the ordinary price: a premium name or one in an early access period.
+    /// </summary>
     NotOffered = 3,
 }

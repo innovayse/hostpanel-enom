@@ -10,7 +10,9 @@ internal interface IEnomForwardingApi
     /// <param name="name">The domain name.</param>
     /// <param name="ct">Cancellation token.</param>
     /// <returns>The state and the rules.</returns>
-    /// <exception cref="EnomApiException">Enom could not be reached or answered something the plugin cannot act on.</exception>
+    /// <exception cref="EnomApiException">
+    /// Enom could not be reached or answered something the plugin cannot act on.
+    /// </exception>
     Task<EnomAnswer<EnomForwarding>> GetForwardingAsync(EnomAccount account, EnomDomainName name, CancellationToken ct);
 
     /// <summary>Replaces every rule of a domain with a list.</summary>
@@ -19,6 +21,12 @@ internal interface IEnomForwardingApi
     /// <param name="rules">The complete list of rules the domain should hold.</param>
     /// <param name="ct">Cancellation token.</param>
     /// <returns>Success or the recognised refusal.</returns>
-    /// <exception cref="EnomApiException">Enom could not be reached or answered something the plugin cannot act on.</exception>
-    Task<EnomAnswer> SetRulesAsync(EnomAccount account, EnomDomainName name, IReadOnlyList<EnomForwardingRule> rules, CancellationToken ct);
+    /// <exception cref="EnomApiException">
+    /// Enom could not be reached or answered something the plugin cannot act on.
+    /// </exception>
+    Task<EnomAnswer> SetRulesAsync(
+        EnomAccount account,
+        EnomDomainName name,
+        IReadOnlyList<EnomForwardingRule> rules,
+        CancellationToken ct);
 }

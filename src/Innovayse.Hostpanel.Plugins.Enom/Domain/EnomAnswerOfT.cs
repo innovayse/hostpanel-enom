@@ -42,7 +42,9 @@ internal sealed class EnomAnswer<T>
         return new EnomAnswer<T>(null, failure);
     }
 
-    /// <summary>Carries the answer over to another value: a refusal stays the same refusal, a value is converted.</summary>
+    /// <summary>
+    /// Carries the answer over to another value: a refusal stays the same refusal, a value is converted.
+    /// </summary>
     /// <typeparam name="TResult">The converted value.</typeparam>
     /// <param name="map">The conversion of the value of a successful answer.</param>
     /// <returns>The converted answer.</returns>

@@ -2,7 +2,9 @@ using Hostpanel.Sdk.Plugins.Provisioning;
 
 namespace Innovayse.Hostpanel.Plugins.Enom.Tests.Support;
 
-/// <summary>The host's transport as the tests see it: a client with no base address that sends everything to the fake Enom.</summary>
+/// <summary>
+/// The host's transport as the tests see it: a client with no base address that sends everything to the fake Enom.
+/// </summary>
 internal sealed class FakePanelTransport : IPanelTransport
 {
     /// <summary>The fake Enom every client talks to.</summary>

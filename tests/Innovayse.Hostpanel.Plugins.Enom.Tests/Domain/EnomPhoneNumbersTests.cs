@@ -5,7 +5,9 @@ namespace Innovayse.Hostpanel.Plugins.Enom.Tests.Domain;
 /// <summary>The conversion of phone numbers to Enom's <c>+countrycode.number</c> shape.</summary>
 public class EnomPhoneNumbersTests
 {
-    /// <summary>International numbers in the usual spellings convert, the country code found from the assigned codes.</summary>
+    /// <summary>
+    /// International numbers in the usual spellings convert, the country code found from the assigned codes.
+    /// </summary>
     /// <param name="phone">The number as the host stores it.</param>
     /// <param name="expected">The number as Enom wants it.</param>
     [Theory]
@@ -23,7 +25,10 @@ public class EnomPhoneNumbersTests
         Assert.Equal(expected, number);
     }
 
-    /// <summary>A national number, letters, an unassigned code and a number that is too short or too long are refused, never guessed.</summary>
+    /// <summary>
+    /// A national number, letters, an unassigned code and a number that is too short or too long are refused, never
+    /// guessed.
+    /// </summary>
     /// <param name="phone">The number.</param>
     [Theory]
     [InlineData(null)]

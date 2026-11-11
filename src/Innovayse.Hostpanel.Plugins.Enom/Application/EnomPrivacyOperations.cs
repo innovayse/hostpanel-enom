@@ -8,7 +8,8 @@ using Innovayse.Hostpanel.Plugins.Enom.Domain.Enums;
 namespace Innovayse.Hostpanel.Plugins.Enom.Application;
 
 /// <summary>
-/// The privacy service of a domain: Enom's ID Protect. It is bought once and then switched on and off, so putting a domain
+/// The privacy service of a domain: Enom's ID Protect. It is bought once and then switched on and off, so putting a
+/// domain
 /// in the wanted state means reading what the domain has first and doing only the step that is missing.
 /// </summary>
 internal sealed class EnomPrivacyOperations
@@ -33,7 +34,9 @@ internal sealed class EnomPrivacyOperations
     /// <param name="wanted"><see langword="true"/> for privacy on, <see langword="false"/> for off.</param>
     /// <param name="ct">Cancellation token.</param>
     /// <returns>A flag that is on when something was changed, or the recognised refusal.</returns>
-    /// <exception cref="EnomApiException">Enom could not be reached or answered something the plugin cannot act on.</exception>
+    /// <exception cref="EnomApiException">
+    /// Enom could not be reached or answered something the plugin cannot act on.
+    /// </exception>
     public async Task<EnomAnswer<EnomFlag>> EnsureAsync(EnomTarget target, bool wanted, CancellationToken ct)
     {
         var contacts = await _contacts.GetContactsAsync(target.Account, target.Name, ct);
@@ -68,9 +71,15 @@ internal sealed class EnomPrivacyOperations
     /// <summary>Switches the privacy service of a domain.</summary>
     /// <param name="context">The account, the domain and the wanted state.</param>
     /// <param name="ct">Cancellation token.</param>
-    /// <returns>Done when the service was changed, already applied when it was as wanted, otherwise the refusal.</returns>
-    /// <exception cref="EnomApiException">Enom could not be reached or answered something the plugin cannot act on.</exception>
-    public async Task<OperationResult<RegistrarRefusalReason>> SetAsync(RegistrarFlagContext context, CancellationToken ct)
+    /// <returns>
+    /// Done when the service was changed, already applied when it was as wanted, otherwise the refusal.
+    /// </returns>
+    /// <exception cref="EnomApiException">
+    /// Enom could not be reached or answered something the plugin cannot act on.
+    /// </exception>
+    public async Task<OperationResult<RegistrarRefusalReason>> SetAsync(
+        RegistrarFlagContext context,
+        CancellationToken ct)
     {
         if (!EnomTargets.TryResolve(context.Connection, context.Domain, out var target, out var fault))
         {

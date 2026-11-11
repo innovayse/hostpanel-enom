@@ -19,7 +19,10 @@ internal sealed class EnomForwardingClient : IEnomForwardingApi
     }
 
     /// <inheritdoc/>
-    public async Task<EnomAnswer<EnomForwarding>> GetForwardingAsync(EnomAccount account, EnomDomainName name, CancellationToken ct)
+    public async Task<EnomAnswer<EnomForwarding>> GetForwardingAsync(
+        EnomAccount account,
+        EnomDomainName name,
+        CancellationToken ct)
     {
         var envelope = await _transport.SendAsync(account, EnomCommand.GetForwarding, EnomQueries.For(name), ct);
         if (envelope.Failure is { } kind)
@@ -28,13 +31,20 @@ internal sealed class EnomForwardingClient : IEnomForwardingApi
         }
 
         var rules = envelope.Body.Sections(EnomElements.ForwardingRule)
-            .Select(rule => new EnomForwardingRule(rule.RequiredText(EnomElements.Alias).ToLowerInvariant(), rule.RequiredText(EnomElements.ForwardTo)))
+            .Select(
+                rule => new EnomForwardingRule(rule.RequiredText(EnomElements.Alias).ToLowerInvariant(),
+                rule.RequiredText(EnomElements.ForwardTo)))
             .ToList();
-        return EnomAnswer<EnomForwarding>.Ok(new EnomForwarding(envelope.Body.RequiredFlag(EnomElements.EmailForwardingEnabled), rules));
+        return EnomAnswer<EnomForwarding>.Ok(
+            new EnomForwarding(envelope.Body.RequiredFlag(EnomElements.EmailForwardingEnabled), rules));
     }
 
     /// <inheritdoc/>
-    public async Task<EnomAnswer> SetRulesAsync(EnomAccount account, EnomDomainName name, IReadOnlyList<EnomForwardingRule> rules, CancellationToken ct)
+    public async Task<EnomAnswer> SetRulesAsync(
+        EnomAccount account,
+        EnomDomainName name,
+        IReadOnlyList<EnomForwardingRule> rules,
+        CancellationToken ct)
     {
         var query = EnomQueries.For(name);
         for (var index = 0; index < rules.Count; index++)

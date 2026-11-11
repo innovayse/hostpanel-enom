@@ -4,7 +4,8 @@ using System.Text;
 namespace Innovayse.Hostpanel.Plugins.Enom.Domain;
 
 /// <summary>
-/// Converts a phone number to the shape Enom requires, <c>+countrycode.number</c> with digits only. Only an international
+/// Converts a phone number to the shape Enom requires, <c>+countrycode.number</c> with digits only. Only an
+/// international
 /// number can be converted: a national number says nothing of its country code, and the plugin does not invent one.
 /// </summary>
 internal static class EnomPhoneNumbers
@@ -29,8 +30,13 @@ internal static class EnomPhoneNumbers
 
     /// <summary>Converts a phone number to Enom's shape.</summary>
     /// <param name="phone">The number as the host stores it.</param>
-    /// <param name="formatted">The number as <c>+countrycode.number</c>, set when this returns <see langword="true"/>.</param>
-    /// <returns><see langword="true"/> when the number is an international number with an assigned country code and a plausible length.</returns>
+    /// <param name="formatted">
+    /// The number as <c>+countrycode.number</c>, set when this returns <see langword="true"/>.
+    /// </param>
+    /// <returns>
+    /// <see langword="true"/> when the number is an international number with an assigned country code and a plausible
+    /// length.
+    /// </returns>
     public static bool TryFormat(string? phone, [NotNullWhen(true)] out string? formatted)
     {
         formatted = null;
@@ -71,9 +77,16 @@ internal static class EnomPhoneNumbers
     /// <summary>Splits the part of an international number after its sign into the country code and the rest.</summary>
     /// <param name="body">The text after the international sign.</param>
     /// <param name="code">The country code, set when this returns <see langword="true"/>.</param>
-    /// <param name="subscriber">The digits after the country code, set when this returns <see langword="true"/>.</param>
-    /// <returns><see langword="true"/> when the body is digits, with separators, that begin with an assigned country code.</returns>
-    private static bool TrySplit(string body, [NotNullWhen(true)] out string? code, [NotNullWhen(true)] out string? subscriber)
+    /// <param name="subscriber">
+    /// The digits after the country code, set when this returns <see langword="true"/>.
+    /// </param>
+    /// <returns>
+    /// <see langword="true"/> when the body is digits, with separators, that begin with an assigned country code.
+    /// </returns>
+    private static bool TrySplit(
+        string body,
+        [NotNullWhen(true)] out string? code,
+        [NotNullWhen(true)] out string? subscriber)
     {
         code = null;
         subscriber = null;
@@ -106,7 +119,9 @@ internal static class EnomPhoneNumbers
     /// <summary>Collects the digits of a text, skipping the usual group separators.</summary>
     /// <param name="text">The text.</param>
     /// <param name="digits">The digits, set when this returns <see langword="true"/>.</param>
-    /// <returns><see langword="true"/> when the text holds only digits and separators, and at least one digit.</returns>
+    /// <returns>
+    /// <see langword="true"/> when the text holds only digits and separators, and at least one digit.
+    /// </returns>
     private static bool TryDigits(string text, [NotNullWhen(true)] out string? digits)
     {
         var builder = new StringBuilder(text.Length);

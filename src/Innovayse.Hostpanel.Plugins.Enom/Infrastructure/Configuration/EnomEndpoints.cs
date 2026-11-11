@@ -17,7 +17,9 @@ internal static class EnomEndpoints
     /// <summary>Picks the address of an environment.</summary>
     /// <param name="environment">The environment.</param>
     /// <returns>The address, without a query.</returns>
-    /// <exception cref="ArgumentOutOfRangeException"><paramref name="environment"/> is not a defined environment.</exception>
+    /// <exception cref="ArgumentOutOfRangeException">
+    /// <paramref name="environment"/> is not a defined environment.
+    /// </exception>
     public static string For(EnomEnvironment environment)
     {
         return environment switch

@@ -34,7 +34,9 @@ public class EnomFailuresTests
 
     /// <summary>The numbers the plugin recognises map to their final refusals.</summary>
     /// <param name="number">The response number.</param>
-    /// <param name="expected">The refusal, as the number of its enum value: the enum is internal and a test method cannot expose it.</param>
+    /// <param name="expected">
+    /// The refusal, as the number of its enum value: the enum is internal and a test method cannot expose it.
+    /// </param>
     [Theory]
     [InlineData(316153, (int)EnomFailureKind.DomainNotHeld)]
     [InlineData(416380, (int)EnomFailureKind.DomainNotHeld)]

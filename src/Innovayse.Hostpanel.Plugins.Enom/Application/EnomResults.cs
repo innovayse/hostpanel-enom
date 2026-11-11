@@ -6,7 +6,8 @@ using Innovayse.Hostpanel.Plugins.Enom.Domain.Enums;
 namespace Innovayse.Hostpanel.Plugins.Enom.Application;
 
 /// <summary>
-/// Builds the host's results out of Enom's recognised refusals, in one place. A domain the account does not hold is a not
+/// Builds the host's results out of Enom's recognised refusals, in one place. A domain the account does not hold is a
+/// not
 /// found answer; every other refusal is a refusal with a reason in the host's terms, never Enom's text.
 /// </summary>
 internal static class EnomResults
@@ -15,7 +16,9 @@ internal static class EnomResults
     /// <param name="kind">The recognised refusal.</param>
     /// <param name="policy">What a policy refusal means for this operation.</param>
     /// <returns>Not found for a domain the account does not hold, otherwise a refusal.</returns>
-    public static OperationResult<RegistrarRefusalReason> Failure(EnomFailureKind kind, RegistrarRefusalReason policy = RegistrarRefusalReason.Other)
+    public static OperationResult<RegistrarRefusalReason> Failure(
+        EnomFailureKind kind,
+        RegistrarRefusalReason policy = RegistrarRefusalReason.Other)
     {
         return kind == EnomFailureKind.DomainNotHeld
             ? OperationResult<RegistrarRefusalReason>.NotFound()
@@ -27,7 +30,9 @@ internal static class EnomResults
     /// <param name="kind">The recognised refusal.</param>
     /// <param name="policy">What a policy refusal means for this operation.</param>
     /// <returns>Not found for a domain the account does not hold, otherwise a refusal.</returns>
-    public static ValueResult<T, RegistrarRefusalReason> Failure<T>(EnomFailureKind kind, RegistrarRefusalReason policy = RegistrarRefusalReason.Other)
+    public static ValueResult<T, RegistrarRefusalReason> Failure<T>(
+        EnomFailureKind kind,
+        RegistrarRefusalReason policy = RegistrarRefusalReason.Other)
         where T : class
     {
         return kind == EnomFailureKind.DomainNotHeld

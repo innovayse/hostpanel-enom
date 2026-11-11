@@ -14,12 +14,17 @@ public class EnomTransferTests
     /// <param name="code">The authorization code.</param>
     /// <param name="whoisPrivacy">Whether the transfer asks for privacy.</param>
     /// <returns>The context.</returns>
-    private static RegistrarTransferContext Transfer(EnomHarness harness, string code = "valid-code", bool whoisPrivacy = false)
+    private static RegistrarTransferContext Transfer(
+        EnomHarness harness,
+        string code = "valid-code",
+        bool whoisPrivacy = false)
     {
         return new RegistrarTransferContext(harness.Connection, "moved.com", code, whoisPrivacy, EnomHarness.Contact);
     }
 
-    /// <summary>A transfer starts as an order that still needs polling, and sends the code, the lock and the contact.</summary>
+    /// <summary>
+    /// A transfer starts as an order that still needs polling, and sends the code, the lock and the contact.
+    /// </summary>
     [Fact]
     public async Task Transfer_StartsAnOrderThatNeedsPolling()
     {
@@ -46,10 +51,17 @@ public class EnomTransferTests
 
         await harness.Plugin.TransferAsync(Transfer(harness, "wrong-code"), CancellationToken.None);
 
-        Assert.All(harness.Logger.Messages, line => Assert.DoesNotContain("wrong-code", line, StringComparison.Ordinal));
+        Assert.All(
+            harness.Logger.Messages,
+            line => Assert.DoesNotContain("wrong-code",
+            line,
+            StringComparison.Ordinal));
     }
 
-    /// <summary>A code the current registrar rejects is the refusal of an invalid code; an empty code is refused without a request.</summary>
+    /// <summary>
+    /// A code the current registrar rejects is the refusal of an invalid code; an empty code is refused without a
+    /// request.
+    /// </summary>
     [Fact]
     public async Task Transfer_BadCode_IsRefusedAsAnInvalidCode()
     {
@@ -63,7 +75,10 @@ public class EnomTransferTests
         Assert.Empty(harness.Server.TransferOrders);
     }
 
-    /// <summary>A transfer that asks for privacy is refused without a request, because Enom sells privacy for a transfer at a price the plugin cannot read.</summary>
+    /// <summary>
+    /// A transfer that asks for privacy is refused without a request, because Enom sells privacy for a transfer at a
+    /// price the plugin cannot read.
+    /// </summary>
     [Fact]
     public async Task Transfer_WithPrivacy_IsRefusedWithoutAnyRequest()
     {
@@ -96,7 +111,8 @@ public class EnomTransferTests
     public async Task Transfer_AfterACancelledOrder_StartsANewOne()
     {
         var harness = new EnomHarness();
-        harness.Server.TransferOrders.Add(new FakeEnomTransferOrder { Id = 1, Domain = "moved.com", Status = EnomTransferStatus.Canceled });
+        harness.Server.TransferOrders.Add(
+            new FakeEnomTransferOrder { Id = 1, Domain = "moved.com", Status = EnomTransferStatus.Canceled });
 
         var result = await harness.Plugin.TransferAsync(Transfer(harness), CancellationToken.None);
 
@@ -122,7 +138,10 @@ public class EnomTransferTests
     }
 
     /// <summary>A transfer that failed is a refusal with the reason, not an endless poll.</summary>
-    /// <param name="status">The status of the order, as the number of its enum value: the enum is internal and a test method cannot expose it.</param>
+    /// <param name="status">
+    /// The status of the order, as the number of its enum value: the enum is internal and a test method cannot expose
+    /// it.
+    /// </param>
     /// <param name="reason">The refusal.</param>
     [Theory]
     [InlineData((int)EnomTransferStatus.AuthorizationFailed, RegistrarRefusalReason.EppCodeInvalid)]
@@ -130,7 +149,8 @@ public class EnomTransferTests
     public async Task CheckDomainActive_FailedTransfer_IsRefused(int status, RegistrarRefusalReason reason)
     {
         var harness = new EnomHarness();
-        harness.Server.TransferOrders.Add(new FakeEnomTransferOrder { Id = 1, Domain = "moved.com", Status = (EnomTransferStatus)status });
+        harness.Server.TransferOrders.Add(
+            new FakeEnomTransferOrder { Id = 1, Domain = "moved.com", Status = (EnomTransferStatus)status });
 
         var result = await harness.Plugin.CheckDomainActiveAsync(harness.On("moved.com"), CancellationToken.None);
 
@@ -143,9 +163,12 @@ public class EnomTransferTests
     public async Task CheckDomainActive_UnknownOrderStatus_Throws()
     {
         var harness = new EnomHarness();
-        harness.Server.TransferOrders.Add(new FakeEnomTransferOrder { Id = 1, Domain = "moved.com", Status = (EnomTransferStatus)42 });
+        harness.Server.TransferOrders.Add(
+            new FakeEnomTransferOrder { Id = 1, Domain = "moved.com", Status = (EnomTransferStatus)42 });
 
-        await Assert.ThrowsAsync<EnomApiException>(() => harness.Plugin.CheckDomainActiveAsync(harness.On("moved.com"), CancellationToken.None));
+        await Assert.ThrowsAsync<EnomApiException>(
+            () => harness.Plugin.CheckDomainActiveAsync(harness.On("moved.com"),
+            CancellationToken.None));
     }
 
     /// <summary>A transfer that is already complete cannot be cancelled.</summary>
@@ -153,7 +176,8 @@ public class EnomTransferTests
     public async Task CancelTransfer_CompleteTransfer_IsRefused()
     {
         var harness = new EnomHarness();
-        harness.Server.TransferOrders.Add(new FakeEnomTransferOrder { Id = 1, Domain = "moved.com", Status = EnomTransferStatus.Complete });
+        harness.Server.TransferOrders.Add(
+            new FakeEnomTransferOrder { Id = 1, Domain = "moved.com", Status = EnomTransferStatus.Complete });
 
         var result = await harness.Plugin.CancelTransferAsync(harness.On("moved.com"), CancellationToken.None);
 
@@ -161,7 +185,10 @@ public class EnomTransferTests
         Assert.Equal(0, harness.Server.Count("TP_CancelOrder"));
     }
 
-    /// <summary>The outgoing preparation unlocks the domain and has the code mailed on every call; the code itself is never read.</summary>
+    /// <summary>
+    /// The outgoing preparation unlocks the domain and has the code mailed on every call; the code itself is never
+    /// read.
+    /// </summary>
     [Fact]
     public async Task InitiateOutgoingTransfer_UnlocksAndMailsTheCode()
     {
@@ -185,7 +212,9 @@ public class EnomTransferTests
     {
         var harness = new EnomHarness();
 
-        var result = await harness.Plugin.GetTldPricingAsync(new RegistrarPricingContext(harness.Connection), CancellationToken.None);
+        var result = await harness.Plugin.GetTldPricingAsync(
+            new RegistrarPricingContext(harness.Connection),
+            CancellationToken.None);
 
         Assert.Equal(PanelOperationOutcome.NotSupported, result.Outcome);
         Assert.Empty(harness.Server.Requests);

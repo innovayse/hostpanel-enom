@@ -7,8 +7,10 @@ using Innovayse.Hostpanel.Plugins.Enom.Domain;
 namespace Innovayse.Hostpanel.Plugins.Enom.Application;
 
 /// <summary>
-/// The DNS records of a zone Enom hosts. Enom replaces a whole zone at a time, so every change reads the zone, changes the
-/// list and writes the list back. Records are found by type, host and value and never by an id, because Enom hands out new
+/// The DNS records of a zone Enom hosts. Enom replaces a whole zone at a time, so every change reads the zone, changes
+/// the
+/// list and writes the list back. Records are found by type, host and value and never by an id, because Enom hands out
+/// new
 /// ids whenever it rewrites a zone, so an id the host kept would point at the wrong record.
 /// </summary>
 internal sealed class EnomHostOperations
@@ -32,8 +34,12 @@ internal sealed class EnomHostOperations
     /// <param name="context">The account and the domain.</param>
     /// <param name="ct">Cancellation token.</param>
     /// <returns>The records, not supported when Enom does not host the zone, not found or a refusal.</returns>
-    /// <exception cref="EnomApiException">Enom could not be reached or answered something the plugin cannot act on.</exception>
-    public async Task<ValueResult<IReadOnlyList<RegistrarDnsRecord>, RegistrarRefusalReason>> GetDnsRecordsAsync(RegistrarDomainContext context, CancellationToken ct)
+    /// <exception cref="EnomApiException">
+    /// Enom could not be reached or answered something the plugin cannot act on.
+    /// </exception>
+    public async Task<ValueResult<IReadOnlyList<RegistrarDnsRecord>, RegistrarRefusalReason>> GetDnsRecordsAsync(
+        RegistrarDomainContext context,
+        CancellationToken ct)
     {
         if (!EnomTargets.TryResolve(context.Connection, context.Domain, out var target, out var fault))
         {
@@ -57,8 +63,12 @@ internal sealed class EnomHostOperations
     /// <param name="context">The account, the domain and the record.</param>
     /// <param name="ct">Cancellation token.</param>
     /// <returns>Done, already applied, not supported, not found or a refusal.</returns>
-    /// <exception cref="EnomApiException">Enom could not be reached or answered something the plugin cannot act on.</exception>
-    public async Task<OperationResult<RegistrarRefusalReason>> AddDnsRecordAsync(RegistrarDnsRecordContext context, CancellationToken ct)
+    /// <exception cref="EnomApiException">
+    /// Enom could not be reached or answered something the plugin cannot act on.
+    /// </exception>
+    public async Task<OperationResult<RegistrarRefusalReason>> AddDnsRecordAsync(
+        RegistrarDnsRecordContext context,
+        CancellationToken ct)
     {
         if (!EnomTargets.TryResolve(context.Connection, context.Domain, out var target, out var fault))
         {
@@ -87,9 +97,15 @@ internal sealed class EnomHostOperations
     /// <summary>Changes a record, unless the zone already holds the new content.</summary>
     /// <param name="context">The account, the domain, the record as it is now and the content it should have.</param>
     /// <param name="ct">Cancellation token.</param>
-    /// <returns>Done, already applied, not found for a record the zone does not hold, not supported or a refusal.</returns>
-    /// <exception cref="EnomApiException">Enom could not be reached or answered something the plugin cannot act on.</exception>
-    public async Task<OperationResult<RegistrarRefusalReason>> UpdateDnsRecordAsync(RegistrarDnsRecordUpdateContext context, CancellationToken ct)
+    /// <returns>
+    /// Done, already applied, not found for a record the zone does not hold, not supported or a refusal.
+    /// </returns>
+    /// <exception cref="EnomApiException">
+    /// Enom could not be reached or answered something the plugin cannot act on.
+    /// </exception>
+    public async Task<OperationResult<RegistrarRefusalReason>> UpdateDnsRecordAsync(
+        RegistrarDnsRecordUpdateContext context,
+        CancellationToken ct)
     {
         if (!EnomTargets.TryResolve(context.Connection, context.Domain, out var target, out var fault))
         {
@@ -130,9 +146,15 @@ internal sealed class EnomHostOperations
     /// <summary>Removes a record. A record that is already gone is a success.</summary>
     /// <param name="context">The account, the domain and the record.</param>
     /// <param name="ct">Cancellation token.</param>
-    /// <returns>Done, already applied, not supported, not found for a domain Enom does not hold, or a refusal.</returns>
-    /// <exception cref="EnomApiException">Enom could not be reached or answered something the plugin cannot act on.</exception>
-    public async Task<OperationResult<RegistrarRefusalReason>> DeleteDnsRecordAsync(RegistrarDnsRecordRemovalContext context, CancellationToken ct)
+    /// <returns>
+    /// Done, already applied, not supported, not found for a domain Enom does not hold, or a refusal.
+    /// </returns>
+    /// <exception cref="EnomApiException">
+    /// Enom could not be reached or answered something the plugin cannot act on.
+    /// </exception>
+    public async Task<OperationResult<RegistrarRefusalReason>> DeleteDnsRecordAsync(
+        RegistrarDnsRecordRemovalContext context,
+        CancellationToken ct)
     {
         if (!EnomTargets.TryResolve(context.Connection, context.Domain, out var target, out var fault))
         {
@@ -184,7 +206,10 @@ internal sealed class EnomHostOperations
     /// <param name="records">The records the zone should hold.</param>
     /// <param name="ct">Cancellation token.</param>
     /// <returns>Done, or a refusal.</returns>
-    private async Task<OperationResult<RegistrarRefusalReason>> WriteAsync(EnomTarget target, IReadOnlyList<EnomHostRecord> records, CancellationToken ct)
+    private async Task<OperationResult<RegistrarRefusalReason>> WriteAsync(
+        EnomTarget target,
+        IReadOnlyList<EnomHostRecord> records,
+        CancellationToken ct)
     {
         if (records.Count > EnomLimits.MaxHostRecords)
         {
@@ -197,7 +222,10 @@ internal sealed class EnomHostOperations
             : EnomResults.Failure(failure, RegistrarRefusalReason.DnsRecordInvalid);
     }
 
-    /// <summary>Answers for a record that cannot be a host record at Enom: a type Enom keeps elsewhere, or a record with no host or value.</summary>
+    /// <summary>
+    /// Answers for a record that cannot be a host record at Enom: a type Enom keeps elsewhere, or a record with no host
+    /// or value.
+    /// </summary>
     /// <param name="record">The record.</param>
     /// <returns>Not supported for the types NS and SRV, otherwise a refusal.</returns>
     private static OperationResult<RegistrarRefusalReason> Unwritable(RegistrarDnsRecord record)

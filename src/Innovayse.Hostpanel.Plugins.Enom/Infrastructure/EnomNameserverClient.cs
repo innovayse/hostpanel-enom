@@ -19,7 +19,10 @@ internal sealed class EnomNameserverClient : IEnomNameserverApi
     }
 
     /// <inheritdoc/>
-    public async Task<EnomAnswer<EnomNameservers>> GetNameserversAsync(EnomAccount account, EnomDomainName name, CancellationToken ct)
+    public async Task<EnomAnswer<EnomNameservers>> GetNameserversAsync(
+        EnomAccount account,
+        EnomDomainName name,
+        CancellationToken ct)
     {
         var envelope = await _transport.SendAsync(account, EnomCommand.GetDns, EnomQueries.For(name), ct);
         if (envelope.Failure is { } kind)
@@ -32,17 +35,26 @@ internal sealed class EnomNameserverClient : IEnomNameserverApi
             .OfType<string>()
             .Select(server => server.ToLowerInvariant())
             .ToList();
-        var usesEnom = string.Equals(envelope.Body.Text(EnomElements.UseDns), EnomParameters.DefaultDns, StringComparison.OrdinalIgnoreCase);
+        var usesEnom = string.Equals(
+            envelope.Body.Text(EnomElements.UseDns),
+            EnomParameters.DefaultDns,
+            StringComparison.OrdinalIgnoreCase);
         return EnomAnswer<EnomNameservers>.Ok(new EnomNameservers(usesEnom, servers));
     }
 
     /// <inheritdoc/>
-    public async Task<EnomAnswer> SetNameserversAsync(EnomAccount account, EnomDomainName name, IReadOnlyList<string> servers, CancellationToken ct)
+    public async Task<EnomAnswer> SetNameserversAsync(
+        EnomAccount account,
+        EnomDomainName name,
+        IReadOnlyList<string> servers,
+        CancellationToken ct)
     {
         var query = EnomQueries.For(name);
         for (var index = 0; index < servers.Count; index++)
         {
-            query.Add(EnomQueries.Numbered(EnomParameters.NameserverPrefix, EnomParameters.FirstIndex + index), servers[index]);
+            query.Add(
+                EnomQueries.Numbered(EnomParameters.NameserverPrefix, EnomParameters.FirstIndex + index),
+                servers[index]);
         }
 
         var envelope = await _transport.SendAsync(account, EnomCommand.ModifyNs, query, ct);
@@ -50,7 +62,10 @@ internal sealed class EnomNameserverClient : IEnomNameserverApi
     }
 
     /// <inheritdoc/>
-    public async Task<EnomAnswer> UseEnomNameserversAsync(EnomAccount account, EnomDomainName name, CancellationToken ct)
+    public async Task<EnomAnswer> UseEnomNameserversAsync(
+        EnomAccount account,
+        EnomDomainName name,
+        CancellationToken ct)
     {
         var query = EnomQueries.For(name).Add(EnomParameters.UseDns, EnomParameters.DefaultDns);
         var envelope = await _transport.SendAsync(account, EnomCommand.ModifyNs, query, ct);

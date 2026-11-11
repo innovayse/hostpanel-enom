@@ -7,10 +7,10 @@ using Innovayse.Hostpanel.Plugins.Enom.Domain.Enums;
 namespace Innovayse.Hostpanel.Plugins.Enom.Tests.Support;
 
 /// <summary>
-/// The fake Enom: a small stateful reseller account behind the HTTP boundary. It answers the commands the plugin sends the
-/// way Enom's documentation shows them, keeps the domains, transfer orders and settings the commands change, and records
-/// every request. Tests arrange the account through <see cref="Domains"/> and <see cref="TransferOrders"/> and can force
-/// any answer through <see cref="Intercept"/>.
+/// The fake Enom: a small stateful reseller account behind the HTTP boundary. It answers the commands the plugin sends
+/// the way Enom's documentation shows them, keeps the domains, transfer orders and settings the commands change, and
+/// records every request. Tests arrange the account through <see cref="Domains"/> and <see cref="TransferOrders"/> and
+/// can force any answer through <see cref="Intercept"/>.
 /// </summary>
 internal sealed class FakeEnomServer : HttpMessageHandler
 {
@@ -23,16 +23,20 @@ internal sealed class FakeEnomServer : HttpMessageHandler
     /// <summary>A response number for a domain the account does not hold: validation, not found, domain name.</summary>
     public const int NotHeld = 316153;
 
-    /// <summary>A response number for credentials the fake does not accept: authentication, unauthorized, login id.</summary>
+    /// <summary>
+    /// A response number for credentials the fake does not accept: authentication, unauthorized, login id.
+    /// </summary>
     public const int BadLogin = 413155;
 
     /// <summary>A response number for a domain name that already exists: validation, duplicate, domain name.</summary>
     public const int Taken = 302153;
 
-    /// <summary>A response number for a reseller balance that is too low: payment, insufficient balance, account balance.</summary>
+    /// <summary>A response number for a reseller balance that is too low: payment, insufficient balance.</summary>
     public const int NoFunds = 524181;
 
-    /// <summary>A response number for a rejected authorization code: validation, invalid, authorization answer.</summary>
+    /// <summary>
+    /// A response number for a rejected authorization code: validation, invalid, authorization answer.
+    /// </summary>
     public const int BadAuthorization = 304185;
 
     /// <summary>A response number for a policy refusal: policy, does not apply, no parameter.</summary>
@@ -44,11 +48,14 @@ internal sealed class FakeEnomServer : HttpMessageHandler
     /// <summary>The moment the fake registers a domain at; registrations run for whole years from it.</summary>
     public static readonly DateTimeOffset RegisteredAt = new(2026, 1, 1, 9, 30, 0, TimeSpan.Zero);
 
-    /// <summary>The expiry text shapes Enom writes, as the fake writes them.</summary>
+    /// <summary>The expiry text shape Enom writes in a domain information answer.</summary>
     private const string ExpiryShape = "M/d/yyyy h:mm:ss tt";
 
     /// <summary>The shape of a registry date in an order answer.</summary>
     private const string RegistryShape = "yyyy-MM-dd HH:mm:ss.fff";
+
+    /// <summary>The prefix of the registrant parameters of a request.</summary>
+    private const string RegistrantPrefix = "registrant";
 
     /// <summary>The transfer order number the fake gives the first order.</summary>
     private const long FirstOrderId = 5000;
@@ -65,7 +72,10 @@ internal sealed class FakeEnomServer : HttpMessageHandler
     /// <summary>Gets every request received, in order.</summary>
     public List<RecordedRequest> Requests { get; } = [];
 
-    /// <summary>Gets or sets a hook that may answer a command with a ready made reply instead of the fake's own; it returns <see langword="null"/> to leave the command to the fake.</summary>
+    /// <summary>
+    /// Gets or sets a hook that may answer a command with a ready made reply instead of the fake's own; it returns
+    /// <see langword="null"/> to leave the command to the fake.
+    /// </summary>
     public Func<RecordedRequest, FakeReply?>? Intercept { get; set; }
 
     /// <summary>Gets or sets a value indicating whether the reseller balance is too low for a purchase.</summary>
@@ -84,16 +94,23 @@ internal sealed class FakeEnomServer : HttpMessageHandler
     /// <returns>The XML document.</returns>
     public static string Ok(string inner)
     {
-        return $"<?xml version=\"1.0\" encoding=\"utf-8\"?><interface-response>{inner}<ErrCount>0</ErrCount><Done>true</Done></interface-response>";
+        return "<?xml version=\"1.0\" encoding=\"utf-8\"?><interface-response>"
+            + inner
+            + "<ErrCount>0</ErrCount><Done>true</Done></interface-response>";
     }
 
-    /// <summary>Builds the answer of a command Enom refused. The text echoes a value the caller sent, as Enom's own does.</summary>
+    /// <summary>
+    /// Builds the answer of a command Enom refused. The text echoes a value the caller sent, as Enom's does.
+    /// </summary>
     /// <param name="number">The six digit response number.</param>
     /// <returns>The XML document.</returns>
     public static string Fail(int number)
     {
-        return "<?xml version=\"1.0\" encoding=\"utf-8\"?><interface-response><errors><Err1>Refused: the-caller-text-sld.test</Err1></errors>"
-            + $"<ResponseCount>1</ResponseCount><responses><response><ResponseNumber>{number}</ResponseNumber><ResponseString>the-caller-text-sld.test</ResponseString></response></responses>"
+        const string echoed = "the-caller-text-sld.test";
+        return "<?xml version=\"1.0\" encoding=\"utf-8\"?><interface-response>"
+            + $"<errors><Err1>Refused: {echoed}</Err1></errors><ResponseCount>1</ResponseCount>"
+            + $"<responses><response><ResponseNumber>{number}</ResponseNumber>"
+            + $"<ResponseString>{echoed}</ResponseString></response></responses>"
             + "<ErrCount>1</ErrCount><Done>true</Done></interface-response>";
     }
 
@@ -111,201 +128,59 @@ internal sealed class FakeEnomServer : HttpMessageHandler
     /// <param name="request">The request.</param>
     /// <param name="cancellationToken">Cancellation token.</param>
     /// <returns>The reply.</returns>
-    protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+    protected override Task<HttpResponseMessage> SendAsync(
+        HttpRequestMessage request,
+        CancellationToken cancellationToken)
     {
         var uri = request.RequestUri ?? throw new InvalidOperationException("The request has no address.");
         var collection = HttpUtility.ParseQueryString(uri.Query);
-        var query = collection.AllKeys.OfType<string>().ToDictionary(key => key, key => collection[key] ?? string.Empty, StringComparer.OrdinalIgnoreCase);
-        var recorded = new RecordedRequest(request.Method, uri.Host, uri.AbsolutePath, query.GetValueOrDefault("command") ?? string.Empty, query);
+        var query = collection.AllKeys
+            .OfType<string>()
+            .ToDictionary(key => key, key => collection[key] ?? string.Empty, StringComparer.OrdinalIgnoreCase);
+        var command = query.GetValueOrDefault("command") ?? string.Empty;
+        var recorded = new RecordedRequest(request.Method, uri.Host, uri.AbsolutePath, command, query);
         Requests.Add(recorded);
 
-        var forced = Intercept?.Invoke(recorded);
-        var reply = forced ?? new FakeReply(HttpStatusCode.OK, Answer(recorded));
-        return Task.FromResult(new HttpResponseMessage(reply.Status) { Content = new StringContent(reply.Body, Encoding.UTF8, "text/xml") });
+        var reply = Intercept?.Invoke(recorded) ?? new FakeReply(HttpStatusCode.OK, Answer(recorded));
+        var content = new StringContent(reply.Body, Encoding.UTF8, "text/xml");
+        return Task.FromResult(new HttpResponseMessage(reply.Status) { Content = content });
     }
 
-    /// <summary>Decides the XML answer to a request.</summary>
-    /// <param name="request">The request.</param>
-    /// <returns>The XML document.</returns>
-    private string Answer(RecordedRequest request)
+    /// <summary>Builds one XML element.</summary>
+    /// <param name="name">The element name.</param>
+    /// <param name="value">The text of the element, written as it is.</param>
+    /// <returns>The element.</returns>
+    private static string El(string name, object value)
     {
-        var query = request.Query;
-        if (query.GetValueOrDefault("uid") != Uid || query.GetValueOrDefault("pw") != Token)
-        {
-            return Fail(BadLogin);
-        }
-
-        var command = request.Command.ToLowerInvariant();
-        if (command == "getbalance")
-        {
-            return Ok($"<Balance>10.00</Balance><DomainCount>{Domains.Count}</DomainCount>");
-        }
-
-        var name = $"{query.GetValueOrDefault("sld") ?? query.GetValueOrDefault("sld1")}.{query.GetValueOrDefault("tld") ?? query.GetValueOrDefault("tld1")}".ToLowerInvariant();
-        return command switch
-        {
-            "check" => Check(name),
-            "purchase" => Purchase(name, query),
-            "tp_createorder" => CreateTransfer(name, query),
-            "tp_getordersbydomain" => ListTransfers(name),
-            "tp_cancelorder" => CancelTransfer(query),
-            _ => Domains.TryGetValue(name, out var domain) ? ForDomain(command, name, domain, query) : Fail(NotHeld),
-        };
+        return $"<{name}>{value}</{name}>";
     }
 
-    /// <summary>Answers a version 2 check.</summary>
-    /// <param name="name">The domain name.</param>
-    /// <returns>The XML document.</returns>
-    private string Check(string name)
+    /// <summary>Formats a date the way an order answer writes it.</summary>
+    /// <param name="moment">The moment.</param>
+    /// <returns>The text.</returns>
+    private static string Registry(DateTimeOffset moment)
     {
-        var taken = Domains.ContainsKey(name) || TakenNames.Contains(name);
-        var premium = name.StartsWith("premium.", StringComparison.Ordinal);
-        var code = taken ? 211 : 210;
-        var privacy = !name.EndsWith(".noprivacy", StringComparison.Ordinal);
-        return Ok(
-            $"<Domains><Domain><Name>{name}</Name><RRPCode>{code}</RRPCode><RRPText>text</RRPText><IsPremium>{premium}</IsPremium>"
-            + $"<IsPlatinum>False</IsPlatinum><IsEAP>False</IsEAP><Properties><MinRegYear>1</MinRegYear><MaxRegYear>5</MaxRegYear><AllowWPPS>{privacy}</AllowWPPS></Properties></Domain></Domains>");
+        return moment.ToString(RegistryShape, CultureInfo.InvariantCulture);
     }
 
-    /// <summary>Answers a purchase and registers the domain.</summary>
-    /// <param name="name">The domain name.</param>
+    /// <summary>Formats a date the way a domain information answer writes it.</summary>
+    /// <param name="moment">The moment.</param>
+    /// <returns>The text.</returns>
+    private static string Expiry(DateTimeOffset moment)
+    {
+        return moment.ToString(ExpiryShape, CultureInfo.InvariantCulture);
+    }
+
+    /// <summary>Lists the values of the numbered nameserver parameters of a request, in order.</summary>
     /// <param name="query">The query parameters.</param>
-    /// <returns>The XML document.</returns>
-    private string Purchase(string name, IReadOnlyDictionary<string, string> query)
+    /// <returns>The nameservers.</returns>
+    private static List<string> NameserversOf(IReadOnlyDictionary<string, string> query)
     {
-        if (OutOfFunds)
-        {
-            return Fail(NoFunds);
-        }
-
-        if (Domains.ContainsKey(name) || TakenNames.Contains(name))
-        {
-            return Fail(Taken);
-        }
-
-        var years = int.Parse(query["numyears"], CultureInfo.InvariantCulture);
-        var domain = new FakeEnomDomain
-        {
-            Expires = RegisteredAt.AddYears(years),
-            Locked = query["unlockregistrar"] == "0",
-            AutoRenew = query["renewname"] == "1",
-            UsesEnomDns = query.ContainsKey("usedns"),
-        };
-        if (!domain.UsesEnomDns)
-        {
-            domain.Nameservers = query.Where(pair => pair.Key.StartsWith("ns", StringComparison.OrdinalIgnoreCase)).OrderBy(pair => pair.Key, StringComparer.OrdinalIgnoreCase).Select(pair => pair.Value).ToList();
-        }
-
-        StoreRegistrant(domain, query);
-        Domains[name] = domain;
-        return Ok(
-            $"<OrderID>1234</OrderID><DomainInfo><RegistryCreateDate>{RegisteredAt.ToString(RegistryShape, CultureInfo.InvariantCulture)}</RegistryCreateDate>"
-            + $"<RegistryExpDate>{domain.Expires.ToString(RegistryShape, CultureInfo.InvariantCulture)}</RegistryExpDate></DomainInfo>"
-            + "<TotalCharged>9</TotalCharged><OrderStatus>Success</OrderStatus><RRPCode>200</RRPCode><RRPText>Command completed successfully</RRPText>");
-    }
-
-    /// <summary>Answers the creation of a transfer order.</summary>
-    /// <param name="name">The domain name.</param>
-    /// <param name="query">The query parameters.</param>
-    /// <returns>The XML document.</returns>
-    private string CreateTransfer(string name, IReadOnlyDictionary<string, string> query)
-    {
-        if (query.GetValueOrDefault("authinfo1") != "valid-code")
-        {
-            return Fail(BadAuthorization);
-        }
-
-        var order = new FakeEnomTransferOrder { Id = FirstOrderId + TransferOrders.Count, Domain = name, Status = EnomTransferStatus.Processing };
-        TransferOrders.Add(order);
-        return Ok($"<TransferOrderID>{order.Id}</TransferOrderID>");
-    }
-
-    /// <summary>Answers the list of the transfer orders of a domain.</summary>
-    /// <param name="name">The domain name.</param>
-    /// <returns>The XML document.</returns>
-    private string ListTransfers(string name)
-    {
-        var orders = TransferOrders.Where(order => order.Domain == name).ToList();
-        var inner = string.Concat(orders.Select(order => $"<TransferOrder><transferorderid>{order.Id}</transferorderid><statusid>{(int)order.Status}</statusid></TransferOrder>"));
-        return Ok(inner + $"<ordercount>{orders.Count}</ordercount>");
-    }
-
-    /// <summary>Answers the cancellation of a transfer order.</summary>
-    /// <param name="query">The query parameters.</param>
-    /// <returns>The XML document.</returns>
-    private string CancelTransfer(IReadOnlyDictionary<string, string> query)
-    {
-        var id = long.Parse(query["transferorderid"], CultureInfo.InvariantCulture);
-        var order = TransferOrders.Single(candidate => candidate.Id == id);
-        if (order.Status is EnomTransferStatus.Complete or EnomTransferStatus.Canceled)
-        {
-            return Fail(PolicyRefusal);
-        }
-
-        order.Status = EnomTransferStatus.Canceled;
-        return Ok("<Success>True</Success>");
-    }
-
-    /// <summary>Answers a command about a domain the account holds.</summary>
-    /// <param name="command">The command name in lower case.</param>
-    /// <param name="name">The domain name.</param>
-    /// <param name="domain">The domain.</param>
-    /// <param name="query">The query parameters.</param>
-    /// <returns>The XML document.</returns>
-    private string ForDomain(string command, string name, FakeEnomDomain domain, IReadOnlyDictionary<string, string> query)
-    {
-        switch (command)
-        {
-            case "getdomaininfo":
-                return Ok($"<GetDomainInfo><domainname sld=\"x\" tld=\"y\">{name}</domainname><status><expiration>{domain.Expires.ToString(ExpiryShape, CultureInfo.InvariantCulture)}</expiration><registrationstatus>Registered</registrationstatus></status></GetDomainInfo>");
-            case "extend":
-                domain.Expires = domain.Expires.AddYears(int.Parse(query["numyears"], CultureInfo.InvariantCulture));
-                return Ok($"<Extension>successful</Extension><OrderID>77</OrderID><RRPCode>200</RRPCode><DomainInfo><RegistryExpDate>{domain.Expires.ToString(RegistryShape, CultureInfo.InvariantCulture)}</RegistryExpDate></DomainInfo>");
-            case "getreglock":
-                return Ok($"<reg-lock>{(domain.Locked ? 1 : 0)}</reg-lock>");
-            case "setreglock":
-                domain.Locked = query["unlockregistrar"] == "0";
-                return Ok("<reg-lock>REGISTRAR-LOCK</reg-lock>");
-            case "getrenew":
-                return Ok($"<auto-renew>{(domain.AutoRenew ? 1 : 0)}</auto-renew>");
-            case "setrenew":
-                domain.AutoRenew = query["renewflag"] == "1";
-                return Ok("<Success>True</Success>");
-            case "getdns":
-                return Ok(string.Concat(domain.Nameservers.Select(server => $"<dns>{server}</dns>")) + $"<UseDNS>{(domain.UsesEnomDns ? "default" : "custom")}</UseDNS>");
-            case "modifyns":
-                ModifyNameservers(domain, query);
-                return Ok("<RRPCode>200</RRPCode>");
-            case "gethosts":
-                return Ok(string.Concat(domain.Hosts.Select(host => $"<host><name>{host.Name}</name><type>{host.Type}</type><address>{host.Address}</address><mxpref>{host.Preference ?? 10}</mxpref><hostid>1</hostid></host>")));
-            case "sethosts":
-                SetHosts(domain, query);
-                return Ok("<DomainRRP>E</DomainRRP>");
-            case "getcontacts":
-                return GetContacts(domain);
-            case "contacts":
-                StoreRegistrant(domain, query);
-                return Ok("<RRPCode>200</RRPCode>");
-            case "getwhoiscontact":
-                return Ok($"<Registrar>Fake Registrar</Registrar><RegistrantFName>Ada</RegistrantFName><RegistrantLName>Lovelace</RegistrantLName><Created-date>{RegisteredAt.ToString(RegistryShape, CultureInfo.InvariantCulture)}</Created-date><Registration-expiration-date>{domain.Expires.ToString(ExpiryShape, CultureInfo.InvariantCulture)}</Registration-expiration-date>");
-            case "purchaseservices":
-                domain.PrivacyExists = true;
-                domain.PrivacyEnabled = true;
-                return Ok("<RRPCode>200</RRPCode>");
-            case "enableservices":
-            case "disableservices":
-                return Toggle(domain, query["service"], command == "enableservices");
-            case "getforwarding":
-                return Ok(string.Concat(domain.Rules.Select(rule => $"<eforward><alias>{rule.Alias}</alias><forward-to>{rule.Destination}</forward-to><status>0</status></eforward>")) + $"<EmailForwardingEnabled>{domain.ForwardingEnabled}</EmailForwardingEnabled>");
-            case "forwarding":
-                SetRules(domain, query);
-                return Ok($"<EmailForwardingEnabled>{domain.ForwardingEnabled}</EmailForwardingEnabled>");
-            case "synchauthinfo":
-                domain.AuthorizationMails++;
-                return Ok("<EPPEmailMessage>sent</EPPEmailMessage>");
-            default:
-                throw new InvalidOperationException($"The fake Enom does not know the command {command}.");
-        }
+        return query
+            .Where(pair => pair.Key.StartsWith("ns", StringComparison.OrdinalIgnoreCase))
+            .OrderBy(pair => pair.Key, StringComparer.OrdinalIgnoreCase)
+            .Select(pair => pair.Value)
+            .ToList();
     }
 
     /// <summary>Keeps the registrant fields a command sent.</summary>
@@ -313,10 +188,10 @@ internal sealed class FakeEnomServer : HttpMessageHandler
     /// <param name="query">The query parameters.</param>
     private static void StoreRegistrant(FakeEnomDomain domain, IReadOnlyDictionary<string, string> query)
     {
-        const string prefix = "registrant";
-        foreach (var pair in query.Where(pair => pair.Key.StartsWith(prefix, StringComparison.OrdinalIgnoreCase)))
+        foreach (
+            var pair in query.Where(pair => pair.Key.StartsWith(RegistrantPrefix, StringComparison.OrdinalIgnoreCase)))
         {
-            domain.Registrant[pair.Key[prefix.Length..]] = pair.Value;
+            domain.Registrant[pair.Key[RegistrantPrefix.Length..]] = pair.Value;
         }
     }
 
@@ -325,14 +200,23 @@ internal sealed class FakeEnomServer : HttpMessageHandler
     /// <returns>The XML document.</returns>
     private static string GetContacts(FakeEnomDomain domain)
     {
-        var registrant = domain.Registrant.Count == 0
-            ? string.Empty
-            : "<Registrant>" + string.Concat(domain.Registrant.Select(pair => $"<Registrant{Rename(pair.Key)}>{HttpUtility.HtmlEncode(pair.Value)}</Registrant{Rename(pair.Key)}>")) + "</Registrant>";
-        return Ok(
-            $"<GetContacts>{registrant}<WPPSAllowed>{(domain.PrivacyAllowed ? 1 : 0)}</WPPSAllowed><WPPSExists>{(domain.PrivacyExists ? 1 : 0)}</WPPSExists><WPPSEnabled>{(domain.PrivacyEnabled ? 1 : 0)}</WPPSEnabled></GetContacts>");
+        var fields = domain.Registrant.Select(pair =>
+        {
+            var name = "Registrant" + Rename(pair.Key);
+            return El(name, HttpUtility.HtmlEncode(pair.Value));
+        });
+        var registrant = domain.Registrant.Count == 0 ? string.Empty : El("Registrant", string.Concat(fields));
+        return Ok(El(
+            "GetContacts",
+            registrant
+            + El("WPPSAllowed", domain.PrivacyAllowed ? 1 : 0)
+            + El("WPPSExists", domain.PrivacyExists ? 1 : 0)
+            + El("WPPSEnabled", domain.PrivacyEnabled ? 1 : 0)));
     }
 
-    /// <summary>Names a contact field the way the contact answer writes it: the first and last name are shortened.</summary>
+    /// <summary>
+    /// Names a contact field the way the contact answer writes it: the first and last name are shortened.
+    /// </summary>
     /// <param name="field">The field name as the contacts command sends it.</param>
     /// <returns>The field name of the answer.</returns>
     private static string Rename(string field)
@@ -358,7 +242,7 @@ internal sealed class FakeEnomServer : HttpMessageHandler
         }
 
         domain.UsesEnomDns = false;
-        domain.Nameservers = query.Where(pair => pair.Key.StartsWith("ns", StringComparison.OrdinalIgnoreCase)).OrderBy(pair => pair.Key, StringComparer.OrdinalIgnoreCase).Select(pair => pair.Value).ToList();
+        domain.Nameservers = NameserversOf(query);
     }
 
     /// <summary>Replaces the host records of a domain.</summary>
@@ -369,8 +253,11 @@ internal sealed class FakeEnomServer : HttpMessageHandler
         domain.Hosts.Clear();
         for (var index = 1; query.ContainsKey($"hostname{index}"); index++)
         {
-            int? preference = query.TryGetValue($"mxpref{index}", out var text) ? int.Parse(text, CultureInfo.InvariantCulture) : null;
-            domain.Hosts.Add((query[$"recordtype{index}"], query[$"hostname{index}"], query[$"address{index}"], preference));
+            int? preference = query.TryGetValue($"mxpref{index}", out var text)
+                ? int.Parse(text, CultureInfo.InvariantCulture)
+                : null;
+            domain.Hosts.Add(
+                (query[$"recordtype{index}"], query[$"hostname{index}"], query[$"address{index}"], preference));
         }
     }
 
@@ -402,6 +289,251 @@ internal sealed class FakeEnomServer : HttpMessageHandler
             domain.ForwardingEnabled = enabled;
         }
 
-        return Ok($"<Service>{service}</Service><ServiceStatus>{(enabled ? "Enabled" : "Disabled")}</ServiceStatus>");
+        return Ok(El("Service", service) + El("ServiceStatus", enabled ? "Enabled" : "Disabled"));
+    }
+
+    /// <summary>Decides the XML answer to a request.</summary>
+    /// <param name="request">The request.</param>
+    /// <returns>The XML document.</returns>
+    private string Answer(RecordedRequest request)
+    {
+        var query = request.Query;
+        if (query.GetValueOrDefault("uid") != Uid || query.GetValueOrDefault("pw") != Token)
+        {
+            return Fail(BadLogin);
+        }
+
+        var command = request.Command.ToLowerInvariant();
+        if (command == "getbalance")
+        {
+            return Ok(El("Balance", "10.00") + El("DomainCount", Domains.Count));
+        }
+
+        var sld = query.GetValueOrDefault("sld") ?? query.GetValueOrDefault("sld1");
+        var tld = query.GetValueOrDefault("tld") ?? query.GetValueOrDefault("tld1");
+        var name = $"{sld}.{tld}".ToLowerInvariant();
+        return command switch
+        {
+            "check" => Check(name),
+            "purchase" => Purchase(name, query),
+            "tp_createorder" => CreateTransfer(name, query),
+            "tp_getordersbydomain" => ListTransfers(name),
+            "tp_cancelorder" => CancelTransfer(query),
+            _ => Domains.TryGetValue(name, out var domain) ? ForDomain(command, name, domain, query) : Fail(NotHeld),
+        };
+    }
+
+    /// <summary>Answers a version 2 check.</summary>
+    /// <param name="name">The domain name.</param>
+    /// <returns>The XML document.</returns>
+    private string Check(string name)
+    {
+        var taken = Domains.ContainsKey(name) || TakenNames.Contains(name);
+        var premium = name.StartsWith("premium.", StringComparison.Ordinal);
+        var privacy = !name.EndsWith(".noprivacy", StringComparison.Ordinal);
+        var properties = El(
+            "Properties",
+            El("MinRegYear", 1) + El("MaxRegYear", 5) + El("AllowWPPS", privacy));
+        return Ok(El(
+            "Domains",
+            El(
+                "Domain",
+                El("Name", name)
+                + El("RRPCode", taken ? 211 : 210)
+                + El("RRPText", "text")
+                + El("IsPremium", premium)
+                + El("IsPlatinum", false)
+                + El("IsEAP", false)
+                + properties)));
+    }
+
+    /// <summary>Answers a purchase and registers the domain.</summary>
+    /// <param name="name">The domain name.</param>
+    /// <param name="query">The query parameters.</param>
+    /// <returns>The XML document.</returns>
+    private string Purchase(string name, IReadOnlyDictionary<string, string> query)
+    {
+        if (OutOfFunds)
+        {
+            return Fail(NoFunds);
+        }
+
+        if (Domains.ContainsKey(name) || TakenNames.Contains(name))
+        {
+            return Fail(Taken);
+        }
+
+        var years = int.Parse(query["numyears"], CultureInfo.InvariantCulture);
+        var domain = new FakeEnomDomain
+        {
+            Expires = RegisteredAt.AddYears(years),
+            Locked = query["unlockregistrar"] == "0",
+            AutoRenew = query["renewname"] == "1",
+            UsesEnomDns = query.ContainsKey("usedns"),
+        };
+        if (!domain.UsesEnomDns)
+        {
+            domain.Nameservers = NameserversOf(query);
+        }
+
+        StoreRegistrant(domain, query);
+        Domains[name] = domain;
+        var dates = El("RegistryCreateDate", Registry(RegisteredAt)) + El("RegistryExpDate", Registry(domain.Expires));
+        return Ok(
+            El("OrderID", 1234)
+            + El("DomainInfo", dates)
+            + El("TotalCharged", 9)
+            + El("OrderStatus", "Success")
+            + El("RRPCode", 200)
+            + El("RRPText", "Command completed successfully"));
+    }
+
+    /// <summary>Answers the creation of a transfer order.</summary>
+    /// <param name="name">The domain name.</param>
+    /// <param name="query">The query parameters.</param>
+    /// <returns>The XML document.</returns>
+    private string CreateTransfer(string name, IReadOnlyDictionary<string, string> query)
+    {
+        if (query.GetValueOrDefault("authinfo1") != "valid-code")
+        {
+            return Fail(BadAuthorization);
+        }
+
+        var order = new FakeEnomTransferOrder
+        {
+            Id = FirstOrderId + TransferOrders.Count,
+            Domain = name,
+            Status = EnomTransferStatus.Processing,
+        };
+        TransferOrders.Add(order);
+        return Ok(El("TransferOrderID", order.Id));
+    }
+
+    /// <summary>Answers the list of the transfer orders of a domain.</summary>
+    /// <param name="name">The domain name.</param>
+    /// <returns>The XML document.</returns>
+    private string ListTransfers(string name)
+    {
+        var orders = TransferOrders.Where(order => order.Domain == name).ToList();
+        var listed = orders.Select(order => El(
+            "TransferOrder",
+            El("transferorderid", order.Id) + El("statusid", (int)order.Status)));
+        return Ok(string.Concat(listed) + El("ordercount", orders.Count));
+    }
+
+    /// <summary>Answers the cancellation of a transfer order.</summary>
+    /// <param name="query">The query parameters.</param>
+    /// <returns>The XML document.</returns>
+    private string CancelTransfer(IReadOnlyDictionary<string, string> query)
+    {
+        var id = long.Parse(query["transferorderid"], CultureInfo.InvariantCulture);
+        var order = TransferOrders.Single(candidate => candidate.Id == id);
+        if (order.Status is EnomTransferStatus.Complete or EnomTransferStatus.Canceled)
+        {
+            return Fail(PolicyRefusal);
+        }
+
+        order.Status = EnomTransferStatus.Canceled;
+        return Ok(El("Success", "True"));
+    }
+
+    /// <summary>Answers a command about a domain the account holds.</summary>
+    /// <param name="command">The command name in lower case.</param>
+    /// <param name="name">The domain name.</param>
+    /// <param name="domain">The domain.</param>
+    /// <param name="query">The query parameters.</param>
+    /// <returns>The XML document.</returns>
+    private string ForDomain(
+        string command,
+        string name,
+        FakeEnomDomain domain,
+        IReadOnlyDictionary<string, string> query)
+    {
+        switch (command)
+        {
+            case "getdomaininfo":
+                var status = El("expiration", Expiry(domain.Expires)) + El("registrationstatus", "Registered");
+                return Ok(El("GetDomainInfo", El("domainname", name) + El("status", status)));
+            case "extend":
+                domain.Expires = domain.Expires.AddYears(int.Parse(query["numyears"], CultureInfo.InvariantCulture));
+                return Ok(
+                    El("Extension", "successful")
+                    + El("OrderID", 77)
+                    + El("RRPCode", 200)
+                    + El("DomainInfo", El("RegistryExpDate", Registry(domain.Expires))));
+            case "getreglock":
+                return Ok(El("reg-lock", domain.Locked ? 1 : 0));
+            case "setreglock":
+                domain.Locked = query["unlockregistrar"] == "0";
+                return Ok(El("reg-lock", "REGISTRAR-LOCK"));
+            case "getrenew":
+                return Ok(El("auto-renew", domain.AutoRenew ? 1 : 0));
+            case "setrenew":
+                domain.AutoRenew = query["renewflag"] == "1";
+                return Ok(El("Success", "True"));
+            case "getdns":
+                var servers = string.Concat(domain.Nameservers.Select(server => El("dns", server)));
+                return Ok(servers + El("UseDNS", domain.UsesEnomDns ? "default" : "custom"));
+            case "modifyns":
+                ModifyNameservers(domain, query);
+                return Ok(El("RRPCode", 200));
+            case "gethosts":
+                return Ok(string.Concat(domain.Hosts.Select(Host)));
+            case "sethosts":
+                SetHosts(domain, query);
+                return Ok(El("DomainRRP", "E"));
+            case "getcontacts":
+                return GetContacts(domain);
+            case "contacts":
+                StoreRegistrant(domain, query);
+                return Ok(El("RRPCode", 200));
+            case "getwhoiscontact":
+                return Ok(
+                    El("Registrar", "Fake Registrar")
+                    + El("RegistrantFName", "Ada")
+                    + El("RegistrantLName", "Lovelace")
+                    + El("Created-date", Registry(RegisteredAt))
+                    + El("Registration-expiration-date", Expiry(domain.Expires)));
+            case "purchaseservices":
+                domain.PrivacyExists = true;
+                domain.PrivacyEnabled = true;
+                return Ok(El("RRPCode", 200));
+            case "enableservices":
+            case "disableservices":
+                return Toggle(domain, query["service"], command == "enableservices");
+            case "getforwarding":
+                var rules = string.Concat(domain.Rules.Select(Rule));
+                return Ok(rules + El("EmailForwardingEnabled", domain.ForwardingEnabled));
+            case "forwarding":
+                SetRules(domain, query);
+                return Ok(El("EmailForwardingEnabled", domain.ForwardingEnabled));
+            case "synchauthinfo":
+                domain.AuthorizationMails++;
+                return Ok(El("EPPEmailMessage", "sent"));
+            default:
+                throw new InvalidOperationException($"The fake Enom does not know the command {command}.");
+        }
+    }
+
+    /// <summary>Writes one host record the way Enom lists it.</summary>
+    /// <param name="host">The record.</param>
+    /// <returns>The element.</returns>
+    private static string Host((string Type, string Name, string Address, int? Preference) host)
+    {
+        return El(
+            "host",
+            El("name", host.Name)
+            + El("type", host.Type)
+            + El("address", host.Address)
+            + El("mxpref", host.Preference ?? 10)
+            + El("hostid", 1));
+    }
+
+    /// <summary>Writes one forwarding rule the way Enom lists it.</summary>
+    /// <param name="rule">The rule.</param>
+    /// <returns>The element.</returns>
+    private static string Rule((string Alias, string Destination) rule)
+    {
+        return El("eforward", El("alias", rule.Alias) + El("forward-to", rule.Destination) + El("status", 0));
     }
 }

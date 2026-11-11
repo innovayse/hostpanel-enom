@@ -3,9 +3,11 @@ using System.Diagnostics.CodeAnalysis;
 namespace Innovayse.Hostpanel.Plugins.Enom.Domain;
 
 /// <summary>
-/// A domain name as Enom addresses it: the second level label and the top level domain, in lower case. Enom takes the two
+/// A domain name as Enom addresses it: the second level label and the top level domain, in lower case. Enom takes the
+/// two
 /// parts as separate parameters, so the split happens once, here, at the first dot. Only names made of ASCII letters,
-/// digits and hyphens are accepted; a punycode label is refused because Enom wants an IDN code for it that the plugin does
+/// digits and hyphens are accepted; a punycode label is refused because Enom wants an IDN code for it that the plugin
+/// does
 /// not send.
 /// </summary>
 internal sealed record EnomDomainName
@@ -43,11 +45,15 @@ internal sealed record EnomDomainName
     /// <summary>Gets the top level domain without a leading dot, in lower case; it may hold several labels.</summary>
     public string Tld { get; }
 
-    /// <summary>Gets the whole name, in lower case: the value the plugin hands back as the registrar reference.</summary>
+    /// <summary>
+    /// Gets the whole name, in lower case: the value the plugin hands back as the registrar reference.
+    /// </summary>
     public string Full => $"{Sld}{LabelSeparator}{Tld}";
 
     /// <summary>Reads a domain name.</summary>
-    /// <param name="text">The name as the host sends it; surrounding white space, a trailing dot and capitals are tolerated.</param>
+    /// <param name="text">
+    /// The name as the host sends it; surrounding white space, a trailing dot and capitals are tolerated.
+    /// </param>
     /// <param name="name">The parsed name, set when this returns <see langword="true"/>.</param>
     /// <returns><see langword="true"/> when the text is a name Enom can be asked about.</returns>
     public static bool TryParse(string? text, [NotNullWhen(true)] out EnomDomainName? name)
@@ -74,7 +80,9 @@ internal sealed record EnomDomainName
         return true;
     }
 
-    /// <summary>Tells whether a label is made of lower case ASCII letters, digits and inner hyphens within the length limit.</summary>
+    /// <summary>
+    /// Tells whether a label is made of lower case ASCII letters, digits and inner hyphens within the length limit.
+    /// </summary>
     /// <param name="label">The label, already in lower case.</param>
     /// <returns><see langword="true"/> for a label Enom accepts.</returns>
     private static bool IsValidLabel(string label)

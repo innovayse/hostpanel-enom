@@ -4,10 +4,15 @@ using Innovayse.Hostpanel.Plugins.Enom.Tests.Support;
 
 namespace Innovayse.Hostpanel.Plugins.Enom.Tests.Application;
 
-/// <summary>The connection, contacts, privacy and the switches: what is answered for a missing configuration, a missing contact and the privacy service.</summary>
+/// <summary>
+/// The connection, contacts, privacy and the switches: what is answered for a missing configuration, a missing contact
+/// and the privacy service.
+/// </summary>
 public class EnomAccountTests
 {
-    /// <summary>A connection with no account id or no token refuses every operation as access denied and sends nothing.</summary>
+    /// <summary>
+    /// A connection with no account id or no token refuses every operation as access denied and sends nothing.
+    /// </summary>
     /// <param name="accountName">The account id.</param>
     /// <param name="apiKey">The API token.</param>
     [Theory]
@@ -20,9 +25,15 @@ public class EnomAccountTests
         var harness = new EnomHarness();
         var connection = new RegistrarConnection(accountName, apiKey, null, null, true);
 
-        var register = await harness.Plugin.RegisterAsync(harness.Register("fresh.com") with { Connection = connection }, CancellationToken.None);
-        var lockResult = await harness.Plugin.SetRegistrarLockAsync(new RegistrarFlagContext(connection, EnomHarness.Domain("kept.com"), true), CancellationToken.None);
-        var test = await harness.Plugin.TestConnectionAsync(new RegistrarTestConnectionContext(connection), CancellationToken.None);
+        var register = await harness.Plugin.RegisterAsync(
+            harness.Register("fresh.com") with { Connection = connection },
+            CancellationToken.None);
+        var lockResult = await harness.Plugin.SetRegistrarLockAsync(
+            new RegistrarFlagContext(connection, EnomHarness.Domain("kept.com"), true),
+            CancellationToken.None);
+        var test = await harness.Plugin.TestConnectionAsync(
+            new RegistrarTestConnectionContext(connection),
+            CancellationToken.None);
 
         Assert.Equal(RegistrarRefusalReason.AccessDenied, register.Reason);
         Assert.Equal(RegistrarRefusalReason.AccessDenied, lockResult.Reason);
@@ -30,14 +41,19 @@ public class EnomAccountTests
         Assert.Empty(harness.Server.Requests);
     }
 
-    /// <summary>A reachable Enom that refuses the credentials is an access refusal for an operation, and an unreachable one is an answer of the test and a throw elsewhere.</summary>
+    /// <summary>
+    /// A reachable Enom that refuses the credentials is an access refusal for an operation, and an unreachable one is
+    /// an answer of the test and a throw elsewhere.
+    /// </summary>
     [Fact]
     public async Task WrongCredentials_AreAccessDenied()
     {
         var harness = new EnomHarness();
         var wrong = harness.Connection with { ApiKey = "wrong-token" };
 
-        var result = await harness.Plugin.SetAutoRenewAsync(new RegistrarFlagContext(wrong, EnomHarness.Domain("kept.com"), true), CancellationToken.None);
+        var result = await harness.Plugin.SetAutoRenewAsync(
+            new RegistrarFlagContext(wrong, EnomHarness.Domain("kept.com"), true),
+            CancellationToken.None);
 
         Assert.Equal(RegistrarRefusalReason.AccessDenied, result.Reason);
     }
@@ -49,13 +65,17 @@ public class EnomAccountTests
         var harness = new EnomHarness();
         harness.Server.Intercept = _ => new FakeReply(System.Net.HttpStatusCode.ServiceUnavailable, "down");
 
-        var result = await harness.Plugin.TestConnectionAsync(new RegistrarTestConnectionContext(harness.Connection), CancellationToken.None);
+        var result = await harness.Plugin.TestConnectionAsync(
+            new RegistrarTestConnectionContext(harness.Connection),
+            CancellationToken.None);
 
         Assert.Equal(PanelConnectionOutcome.Unreachable, result.Outcome);
         Assert.Null(result.AccountCount);
     }
 
-    /// <summary>The registrant contact is read in the host's shape, and a domain with no registrant is not found.</summary>
+    /// <summary>
+    /// The registrant contact is read in the host's shape, and a domain with no registrant is not found.
+    /// </summary>
     [Fact]
     public async Task GetContact_ReadsTheRegistrant()
     {
@@ -83,7 +103,9 @@ public class EnomAccountTests
         harness.Server.Hold("kept.com");
         var bad = EnomHarness.Contact with { Country = "United States" };
 
-        var result = await harness.Plugin.SetContactAsync(new RegistrarContactContext(harness.Connection, EnomHarness.Domain("kept.com"), bad), CancellationToken.None);
+        var result = await harness.Plugin.SetContactAsync(
+            new RegistrarContactContext(harness.Connection, EnomHarness.Domain("kept.com"), bad),
+            CancellationToken.None);
 
         Assert.Equal(RegistrarRefusalReason.ContactInvalid, result.Reason);
         Assert.Empty(harness.Server.Requests);
@@ -107,7 +129,10 @@ public class EnomAccountTests
         Assert.Equal(1, harness.Server.Count("EnableServices"));
     }
 
-    /// <summary>Switching privacy off for a domain that has none is already applied, and privacy for a top level domain without it is refused.</summary>
+    /// <summary>
+    /// Switching privacy off for a domain that has none is already applied, and privacy for a top level domain without
+    /// it is refused.
+    /// </summary>
     [Fact]
     public async Task SetWhoisPrivacy_NoSubscriptionOrNotOffered_IsAnswered()
     {
@@ -116,7 +141,9 @@ public class EnomAccountTests
         harness.Server.Hold("none.com").PrivacyAllowed = false;
 
         var off = await harness.Plugin.SetWhoisPrivacyAsync(harness.Flag("kept.com", false), CancellationToken.None);
-        var notOffered = await harness.Plugin.SetWhoisPrivacyAsync(harness.Flag("none.com", true), CancellationToken.None);
+        var notOffered = await harness.Plugin.SetWhoisPrivacyAsync(
+            harness.Flag("none.com", true),
+            CancellationToken.None);
 
         Assert.Equal(PanelOperationOutcome.AlreadyApplied, off.Outcome);
         Assert.Equal(RegistrarRefusalReason.Other, notOffered.Reason);
@@ -137,7 +164,9 @@ public class EnomAccountTests
         Assert.True(harness.Server.Domains["kept.com"].Locked);
     }
 
-    /// <summary>A name that is not a domain name is not held by the account, so it is not found, and nothing is sent.</summary>
+    /// <summary>
+    /// A name that is not a domain name is not held by the account, so it is not found, and nothing is sent.
+    /// </summary>
     [Fact]
     public async Task InvalidDomainName_IsNotFoundWithoutARequest()
     {
@@ -149,14 +178,18 @@ public class EnomAccountTests
         Assert.Empty(harness.Server.Requests);
     }
 
-    /// <summary>The WHOIS lookup answers the registrar, the registrant and the dates, and the registrant never prints.</summary>
+    /// <summary>
+    /// The WHOIS lookup answers the registrar, the registrant and the dates, and the registrant never prints.
+    /// </summary>
     [Fact]
     public async Task GetWhois_ReadsTheRecord()
     {
         var harness = new EnomHarness();
         harness.Server.Hold("known.com");
 
-        var result = await harness.Plugin.GetWhoisAsync(new RegistrarWhoisContext(harness.Connection, "known.com"), CancellationToken.None);
+        var result = await harness.Plugin.GetWhoisAsync(
+            new RegistrarWhoisContext(harness.Connection, "known.com"),
+            CancellationToken.None);
 
         var whois = result.Value;
         Assert.NotNull(whois);

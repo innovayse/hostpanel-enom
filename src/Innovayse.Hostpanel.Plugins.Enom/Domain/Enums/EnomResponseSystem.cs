@@ -1,7 +1,8 @@
 namespace Innovayse.Hostpanel.Plugins.Enom.Domain.Enums;
 
 /// <summary>
-/// The system that produced an Enom response number, its first digit. The numbers are Enom's, from its published list of
+/// The system that produced an Enom response number, its first digit. The numbers are Enom's, from its published list
+/// of
 /// API error codes.
 /// </summary>
 internal enum EnomResponseSystem

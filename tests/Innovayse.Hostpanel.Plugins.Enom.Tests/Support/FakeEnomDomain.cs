@@ -36,7 +36,9 @@ internal sealed class FakeEnomDomain
     /// <summary>Gets the forwarding rules as mailbox name and destination.</summary>
     public List<(string Alias, string Destination)> Rules { get; } = [];
 
-    /// <summary>Gets the registrant contact fields as sent to the contacts command, by field name without the prefix.</summary>
+    /// <summary>
+    /// Gets the registrant contact fields as sent to the contacts command, by field name without the prefix.
+    /// </summary>
     public Dictionary<string, string> Registrant { get; } = new(StringComparer.OrdinalIgnoreCase);
 
     /// <summary>Gets or sets how many times the authorization code was mailed.</summary>

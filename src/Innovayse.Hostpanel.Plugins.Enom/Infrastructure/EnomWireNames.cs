@@ -2,7 +2,10 @@ using Innovayse.Hostpanel.Plugins.Enom.Domain.Enums;
 
 namespace Innovayse.Hostpanel.Plugins.Enom.Infrastructure;
 
-/// <summary>The words Enom uses for the closed sets of the plugin, in one place: the command names, the service names, the host record types and the order statuses.</summary>
+/// <summary>
+/// The words Enom uses for the closed sets of the plugin, in one place: the command names, the service names, the host
+/// record types and the order statuses.
+/// </summary>
 internal static class EnomWireNames
 {
     /// <summary>The status text of a completed order.</summary>

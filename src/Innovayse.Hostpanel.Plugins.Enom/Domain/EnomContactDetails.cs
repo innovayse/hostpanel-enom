@@ -30,7 +30,10 @@ internal sealed record EnomContactDetails(
     string PostalCode,
     string Country)
 {
-    /// <summary>Tells whether another contact holds the same details. White space at the ends and capitals do not matter, and the phone is compared by its digits.</summary>
+    /// <summary>
+    /// Tells whether another contact holds the same details. White space at the ends and capitals do not matter, and
+    /// the phone is compared by its digits.
+    /// </summary>
     /// <param name="other">The contact to compare with.</param>
     /// <returns><see langword="true"/> when every detail is the same.</returns>
     public bool SameAs(EnomContactDetails other)
@@ -48,7 +51,9 @@ internal sealed record EnomContactDetails(
             && Same(Country, other.Country);
     }
 
-    /// <summary>Prints the record without its personal data, so the generated <c>ToString</c> never reveals it.</summary>
+    /// <summary>
+    /// Prints the record without its personal data, so the generated <c>ToString</c> never reveals it.
+    /// </summary>
     /// <param name="builder">The builder the generated <c>ToString</c> is assembling.</param>
     /// <returns>Always <see langword="true"/>: members are written.</returns>
     private bool PrintMembers(StringBuilder builder)
@@ -70,10 +75,15 @@ internal sealed record EnomContactDetails(
     /// <summary>Compares two optional texts, treating no text and an empty one alike.</summary>
     /// <param name="left">The first text, or <see langword="null"/>.</param>
     /// <param name="right">The second text, or <see langword="null"/>.</param>
-    /// <returns><see langword="true"/> when they are the same apart from white space at the ends and capitals.</returns>
+    /// <returns>
+    /// <see langword="true"/> when they are the same apart from white space at the ends and capitals.
+    /// </returns>
     private static bool Same(string? left, string? right)
     {
-        return string.Equals(left?.Trim() ?? string.Empty, right?.Trim() ?? string.Empty, StringComparison.OrdinalIgnoreCase);
+        return string.Equals(
+            left?.Trim() ?? string.Empty,
+            right?.Trim() ?? string.Empty,
+            StringComparison.OrdinalIgnoreCase);
     }
 
     /// <summary>Keeps only the digits of a phone number, so two spellings of one number compare equal.</summary>

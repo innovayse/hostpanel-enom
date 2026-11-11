@@ -1,6 +1,8 @@
 namespace Innovayse.Hostpanel.Plugins.Enom.Infrastructure.Configuration;
 
-/// <summary>The names of the query parameters of Enom's reseller API, and the fixed values the plugin sends, defined once.</summary>
+/// <summary>
+/// The names of the query parameters of Enom's reseller API, and the fixed values the plugin sends, defined once.
+/// </summary>
 internal static class EnomParameters
 {
     /// <summary>The command to run.</summary>

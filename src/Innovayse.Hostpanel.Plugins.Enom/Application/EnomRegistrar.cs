@@ -11,12 +11,20 @@ namespace Innovayse.Hostpanel.Plugins.Enom.Application;
 
 /// <summary>
 /// The Enom registrar plugin: it registers, transfers and renews domains at Enom, keeps their nameservers, contacts and
-/// switches, manages the DNS records and the e-mail forwarding Enom hosts, and looks up WHOIS records. It does not read the
-/// authorization code, because Enom mails it instead of revealing it, and it has no price list, because Enom prices every
-/// top level domain separately; both answer not supported. One plugin serves one Enom reseller account, which arrives in
+/// switches, manages the DNS records and the e-mail forwarding Enom hosts, and looks up WHOIS records. It does not read
+/// the
+/// authorization code, because Enom mails it instead of revealing it, and it has no price list, because Enom prices
+/// every
+/// top level domain separately; both answer not supported. One plugin serves one Enom reseller account, which arrives
+/// in
 /// every call, so the plugin keeps no state between calls.
 /// </summary>
-public sealed class EnomRegistrar : RegistrarProviderBase, IRegistrarOperationsPlugin, IRegistrarEmailForwardingPlugin, IRegistrarDnsManagementPlugin, IRegistrarWhoisPlugin
+public sealed class EnomRegistrar
+    : RegistrarProviderBase,
+      IRegistrarOperationsPlugin,
+      IRegistrarEmailForwardingPlugin,
+      IRegistrarDnsManagementPlugin,
+      IRegistrarWhoisPlugin
 {
     /// <summary>The plugin id as declared in plugin.json.</summary>
     public const string PluginId = "enom";
@@ -64,157 +72,209 @@ public sealed class EnomRegistrar : RegistrarProviderBase, IRegistrarOperationsP
     }
 
     /// <inheritdoc/>
-    public Task<ValueResult<RegistrarAvailability, RegistrarRefusalReason>> CheckAvailabilityAsync(RegistrarAvailabilityContext context, CancellationToken ct)
+    public Task<ValueResult<RegistrarAvailability, RegistrarRefusalReason>> CheckAvailabilityAsync(
+        RegistrarAvailabilityContext context,
+        CancellationToken ct)
     {
         return _domains.CheckAvailabilityAsync(context, ct);
     }
 
     /// <inheritdoc/>
-    public Task<ValueResult<RegistrarOrder, RegistrarRefusalReason>> RegisterAsync(RegistrarRegisterContext context, CancellationToken ct)
+    public Task<ValueResult<RegistrarOrder, RegistrarRefusalReason>> RegisterAsync(
+        RegistrarRegisterContext context,
+        CancellationToken ct)
     {
         return _domains.RegisterAsync(context, ct);
     }
 
     /// <inheritdoc/>
-    public Task<ValueResult<RegistrarOrder, RegistrarRefusalReason>> TransferAsync(RegistrarTransferContext context, CancellationToken ct)
+    public Task<ValueResult<RegistrarOrder, RegistrarRefusalReason>> TransferAsync(
+        RegistrarTransferContext context,
+        CancellationToken ct)
     {
         return _transfers.TransferAsync(context, ct);
     }
 
     /// <inheritdoc/>
-    public Task<ValueResult<RegistrarOrder, RegistrarRefusalReason>> RenewAsync(RegistrarRenewContext context, CancellationToken ct)
+    public Task<ValueResult<RegistrarOrder, RegistrarRefusalReason>> RenewAsync(
+        RegistrarRenewContext context,
+        CancellationToken ct)
     {
         return _domains.RenewAsync(context, ct);
     }
 
     /// <inheritdoc/>
-    public Task<ValueResult<RegistrarOrder, RegistrarRefusalReason>> CheckDomainActiveAsync(RegistrarDomainContext context, CancellationToken ct)
+    public Task<ValueResult<RegistrarOrder, RegistrarRefusalReason>> CheckDomainActiveAsync(
+        RegistrarDomainContext context,
+        CancellationToken ct)
     {
         return _transfers.CheckDomainActiveAsync(context, ct);
     }
 
     /// <inheritdoc/>
-    public Task<OperationResult<RegistrarRefusalReason>> CancelTransferAsync(RegistrarDomainContext context, CancellationToken ct)
+    public Task<OperationResult<RegistrarRefusalReason>> CancelTransferAsync(
+        RegistrarDomainContext context,
+        CancellationToken ct)
     {
         return _transfers.CancelTransferAsync(context, ct);
     }
 
     /// <inheritdoc/>
-    public Task<OperationResult<RegistrarRefusalReason>> InitiateOutgoingTransferAsync(RegistrarDomainContext context, CancellationToken ct)
+    public Task<OperationResult<RegistrarRefusalReason>> InitiateOutgoingTransferAsync(
+        RegistrarDomainContext context,
+        CancellationToken ct)
     {
         return _transfers.InitiateOutgoingTransferAsync(context, ct);
     }
 
     /// <inheritdoc/>
-    public Task<ValueResult<RegistrarEppCode, RegistrarRefusalReason>> GetEppCodeAsync(RegistrarDomainContext context, CancellationToken ct)
+    public Task<ValueResult<RegistrarEppCode, RegistrarRefusalReason>> GetEppCodeAsync(
+        RegistrarDomainContext context,
+        CancellationToken ct)
     {
         return Task.FromResult(ValueResult<RegistrarEppCode, RegistrarRefusalReason>.NotSupported());
     }
 
     /// <inheritdoc/>
-    public Task<OperationResult<RegistrarRefusalReason>> SetNameserversAsync(RegistrarNameserversContext context, CancellationToken ct)
+    public Task<OperationResult<RegistrarRefusalReason>> SetNameserversAsync(
+        RegistrarNameserversContext context,
+        CancellationToken ct)
     {
         return _nameservers.SetNameserversAsync(context, ct);
     }
 
     /// <inheritdoc/>
-    public Task<OperationResult<RegistrarRefusalReason>> SetAutoRenewAsync(RegistrarFlagContext context, CancellationToken ct)
+    public Task<OperationResult<RegistrarRefusalReason>> SetAutoRenewAsync(
+        RegistrarFlagContext context,
+        CancellationToken ct)
     {
         return _domains.SetAutoRenewAsync(context, ct);
     }
 
     /// <inheritdoc/>
-    public Task<OperationResult<RegistrarRefusalReason>> SetWhoisPrivacyAsync(RegistrarFlagContext context, CancellationToken ct)
+    public Task<OperationResult<RegistrarRefusalReason>> SetWhoisPrivacyAsync(
+        RegistrarFlagContext context,
+        CancellationToken ct)
     {
         return _privacy.SetAsync(context, ct);
     }
 
     /// <inheritdoc/>
-    public Task<OperationResult<RegistrarRefusalReason>> SetRegistrarLockAsync(RegistrarFlagContext context, CancellationToken ct)
+    public Task<OperationResult<RegistrarRefusalReason>> SetRegistrarLockAsync(
+        RegistrarFlagContext context,
+        CancellationToken ct)
     {
         return _domains.SetRegistrarLockAsync(context, ct);
     }
 
     /// <inheritdoc/>
-    public Task<ValueResult<RegistrarContact, RegistrarRefusalReason>> GetContactAsync(RegistrarDomainContext context, CancellationToken ct)
+    public Task<ValueResult<RegistrarContact, RegistrarRefusalReason>> GetContactAsync(
+        RegistrarDomainContext context,
+        CancellationToken ct)
     {
         return _contacts.GetContactAsync(context, ct);
     }
 
     /// <inheritdoc/>
-    public Task<OperationResult<RegistrarRefusalReason>> SetContactAsync(RegistrarContactContext context, CancellationToken ct)
+    public Task<OperationResult<RegistrarRefusalReason>> SetContactAsync(
+        RegistrarContactContext context,
+        CancellationToken ct)
     {
         return _contacts.SetContactAsync(context, ct);
     }
 
     /// <inheritdoc/>
-    public Task<ValueResult<IReadOnlyList<RegistrarDnsRecord>, RegistrarRefusalReason>> GetDnsRecordsAsync(RegistrarDomainContext context, CancellationToken ct)
+    public Task<ValueResult<IReadOnlyList<RegistrarDnsRecord>, RegistrarRefusalReason>> GetDnsRecordsAsync(
+        RegistrarDomainContext context,
+        CancellationToken ct)
     {
         return _hosts.GetDnsRecordsAsync(context, ct);
     }
 
     /// <inheritdoc/>
-    public Task<OperationResult<RegistrarRefusalReason>> AddDnsRecordAsync(RegistrarDnsRecordContext context, CancellationToken ct)
+    public Task<OperationResult<RegistrarRefusalReason>> AddDnsRecordAsync(
+        RegistrarDnsRecordContext context,
+        CancellationToken ct)
     {
         return _hosts.AddDnsRecordAsync(context, ct);
     }
 
     /// <inheritdoc/>
-    public Task<OperationResult<RegistrarRefusalReason>> UpdateDnsRecordAsync(RegistrarDnsRecordUpdateContext context, CancellationToken ct)
+    public Task<OperationResult<RegistrarRefusalReason>> UpdateDnsRecordAsync(
+        RegistrarDnsRecordUpdateContext context,
+        CancellationToken ct)
     {
         return _hosts.UpdateDnsRecordAsync(context, ct);
     }
 
     /// <inheritdoc/>
-    public Task<OperationResult<RegistrarRefusalReason>> DeleteDnsRecordAsync(RegistrarDnsRecordRemovalContext context, CancellationToken ct)
+    public Task<OperationResult<RegistrarRefusalReason>> DeleteDnsRecordAsync(
+        RegistrarDnsRecordRemovalContext context,
+        CancellationToken ct)
     {
         return _hosts.DeleteDnsRecordAsync(context, ct);
     }
 
     /// <inheritdoc/>
-    public Task<ValueResult<IReadOnlyList<RegistrarTldPricing>, RegistrarRefusalReason>> GetTldPricingAsync(RegistrarPricingContext context, CancellationToken ct)
+    public Task<ValueResult<IReadOnlyList<RegistrarTldPricing>, RegistrarRefusalReason>> GetTldPricingAsync(
+        RegistrarPricingContext context,
+        CancellationToken ct)
     {
         return Task.FromResult(ValueResult<IReadOnlyList<RegistrarTldPricing>, RegistrarRefusalReason>.NotSupported());
     }
 
     /// <inheritdoc/>
-    public Task<PanelConnectionTestResult> TestConnectionAsync(RegistrarTestConnectionContext context, CancellationToken ct)
+    public Task<PanelConnectionTestResult> TestConnectionAsync(
+        RegistrarTestConnectionContext context,
+        CancellationToken ct)
     {
         return _domains.TestConnectionAsync(context, ct);
     }
 
     /// <inheritdoc/>
-    public Task<OperationResult<RegistrarRefusalReason>> SetEmailForwardingAsync(RegistrarFlagContext context, CancellationToken ct)
+    public Task<OperationResult<RegistrarRefusalReason>> SetEmailForwardingAsync(
+        RegistrarFlagContext context,
+        CancellationToken ct)
     {
         return _forwarding.SetEmailForwardingAsync(context, ct);
     }
 
     /// <inheritdoc/>
-    public Task<OperationResult<RegistrarRefusalReason>> AddEmailForwardingRuleAsync(RegistrarEmailForwardingRuleContext context, CancellationToken ct)
+    public Task<OperationResult<RegistrarRefusalReason>> AddEmailForwardingRuleAsync(
+        RegistrarEmailForwardingRuleContext context,
+        CancellationToken ct)
     {
         return _forwarding.AddEmailForwardingRuleAsync(context, ct);
     }
 
     /// <inheritdoc/>
-    public Task<OperationResult<RegistrarRefusalReason>> UpdateEmailForwardingRuleAsync(RegistrarEmailForwardingRuleContext context, CancellationToken ct)
+    public Task<OperationResult<RegistrarRefusalReason>> UpdateEmailForwardingRuleAsync(
+        RegistrarEmailForwardingRuleContext context,
+        CancellationToken ct)
     {
         return _forwarding.UpdateEmailForwardingRuleAsync(context, ct);
     }
 
     /// <inheritdoc/>
-    public Task<OperationResult<RegistrarRefusalReason>> DeleteEmailForwardingRuleAsync(RegistrarEmailForwardingRemovalContext context, CancellationToken ct)
+    public Task<OperationResult<RegistrarRefusalReason>> DeleteEmailForwardingRuleAsync(
+        RegistrarEmailForwardingRemovalContext context,
+        CancellationToken ct)
     {
         return _forwarding.DeleteEmailForwardingRuleAsync(context, ct);
     }
 
     /// <inheritdoc/>
-    public Task<OperationResult<RegistrarRefusalReason>> SetDnsManagementAsync(RegistrarFlagContext context, CancellationToken ct)
+    public Task<OperationResult<RegistrarRefusalReason>> SetDnsManagementAsync(
+        RegistrarFlagContext context,
+        CancellationToken ct)
     {
         return _nameservers.SetDnsManagementAsync(context, ct);
     }
 
     /// <inheritdoc/>
-    public Task<ValueResult<RegistrarWhois, RegistrarRefusalReason>> GetWhoisAsync(RegistrarWhoisContext context, CancellationToken ct)
+    public Task<ValueResult<RegistrarWhois, RegistrarRefusalReason>> GetWhoisAsync(
+        RegistrarWhoisContext context,
+        CancellationToken ct)
     {
         return _contacts.GetWhoisAsync(context, ct);
     }

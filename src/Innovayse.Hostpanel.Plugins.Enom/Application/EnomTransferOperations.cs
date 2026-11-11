@@ -33,8 +33,12 @@ internal sealed class EnomTransferOperations
     /// <param name="context">The account, the name, the authorization code and the contact.</param>
     /// <param name="ct">Cancellation token.</param>
     /// <returns>The order, already applied for a transfer under way or complete, or a refusal.</returns>
-    /// <exception cref="EnomApiException">Enom could not be reached or answered something the plugin cannot act on.</exception>
-    public async Task<ValueResult<RegistrarOrder, RegistrarRefusalReason>> TransferAsync(RegistrarTransferContext context, CancellationToken ct)
+    /// <exception cref="EnomApiException">
+    /// Enom could not be reached or answered something the plugin cannot act on.
+    /// </exception>
+    public async Task<ValueResult<RegistrarOrder, RegistrarRefusalReason>> TransferAsync(
+        RegistrarTransferContext context,
+        CancellationToken ct)
     {
         if (!EnomTargets.TryAccount(context.Connection, out var account))
         {
@@ -51,7 +55,8 @@ internal sealed class EnomTransferOperations
             return Refused(RegistrarRefusalReason.EppCodeInvalid);
         }
 
-        // Enom sells its privacy service for a transfer only at a price the plugin cannot read, so the request is refused
+        // Enom sells its privacy service for a transfer only at a price the plugin cannot read, so the request is
+        // refused
         // instead of being carried out without what it asked for.
         if (context.WhoisPrivacy || !EnomContactMapper.TryToEnom(context.Contact, out var registrant))
         {
@@ -61,7 +66,8 @@ internal sealed class EnomTransferOperations
         var held = await _domains.GetInfoAsync(account, name, ct);
         if (held.Succeeded(out var info, out var heldFailure))
         {
-            return ValueResult<RegistrarOrder, RegistrarRefusalReason>.AlreadyDone(new RegistrarOrder(name.Full, info.ExpiresAt, false));
+            return ValueResult<RegistrarOrder, RegistrarRefusalReason>.AlreadyDone(
+                new RegistrarOrder(name.Full, info.ExpiresAt, false));
         }
 
         if (heldFailure != EnomFailureKind.DomainNotHeld)
@@ -74,7 +80,8 @@ internal sealed class EnomTransferOperations
         {
             if (orders.Any(order => IsInProgress(order.Status) || order.Status == EnomTransferStatus.Complete))
             {
-                return ValueResult<RegistrarOrder, RegistrarRefusalReason>.AlreadyDone(new RegistrarOrder(name.Full, null, true));
+                return ValueResult<RegistrarOrder, RegistrarRefusalReason>.AlreadyDone(
+                    new RegistrarOrder(name.Full, null, true));
             }
         }
         else if (listFailure != EnomFailureKind.DomainNotHeld)
@@ -82,7 +89,10 @@ internal sealed class EnomTransferOperations
             return EnomResults.Failure<RegistrarOrder>(listFailure, RegistrarRefusalReason.TransferNotAllowed);
         }
 
-        var created = await _transfers.CreateAsync(account, new EnomTransferRequest(name, context.EppCode.Trim(), registrant), ct);
+        var created = await _transfers.CreateAsync(
+            account,
+            new EnomTransferRequest(name, context.EppCode.Trim(), registrant),
+            ct);
         return created.Succeeded(out var createFailure)
             ? ValueResult<RegistrarOrder, RegistrarRefusalReason>.Done(new RegistrarOrder(name.Full, null, true))
             : EnomResults.Failure<RegistrarOrder>(createFailure, RegistrarRefusalReason.TransferNotAllowed);
@@ -91,9 +101,15 @@ internal sealed class EnomTransferOperations
     /// <summary>Asks whether a registration or transfer that was not finished is now active.</summary>
     /// <param name="context">The account and the domain.</param>
     /// <param name="ct">Cancellation token.</param>
-    /// <returns>The order, still polling while a transfer runs, not found, or a refusal for a transfer that failed.</returns>
-    /// <exception cref="EnomApiException">Enom could not be reached or answered something the plugin cannot act on.</exception>
-    public async Task<ValueResult<RegistrarOrder, RegistrarRefusalReason>> CheckDomainActiveAsync(RegistrarDomainContext context, CancellationToken ct)
+    /// <returns>
+    /// The order, still polling while a transfer runs, not found, or a refusal for a transfer that failed.
+    /// </returns>
+    /// <exception cref="EnomApiException">
+    /// Enom could not be reached or answered something the plugin cannot act on.
+    /// </exception>
+    public async Task<ValueResult<RegistrarOrder, RegistrarRefusalReason>> CheckDomainActiveAsync(
+        RegistrarDomainContext context,
+        CancellationToken ct)
     {
         if (!EnomTargets.TryResolve(context.Connection, context.Domain, out var target, out var fault))
         {
@@ -103,7 +119,8 @@ internal sealed class EnomTransferOperations
         var held = await _domains.GetInfoAsync(target.Account, target.Name, ct);
         if (held.Succeeded(out var info, out var heldFailure))
         {
-            return ValueResult<RegistrarOrder, RegistrarRefusalReason>.Done(new RegistrarOrder(target.Name.Full, info.ExpiresAt, false));
+            return ValueResult<RegistrarOrder, RegistrarRefusalReason>.Done(
+                new RegistrarOrder(target.Name.Full, info.ExpiresAt, false));
         }
 
         if (heldFailure != EnomFailureKind.DomainNotHeld)
@@ -127,16 +144,24 @@ internal sealed class EnomTransferOperations
         {
             EnomTransferStatus.AuthorizationFailed => Refused(RegistrarRefusalReason.EppCodeInvalid),
             EnomTransferStatus.Canceled => Refused(RegistrarRefusalReason.TransferNotAllowed),
-            _ => ValueResult<RegistrarOrder, RegistrarRefusalReason>.Done(new RegistrarOrder(target.Name.Full, null, true)),
+            _ => ValueResult<RegistrarOrder, RegistrarRefusalReason>.Done(
+                new RegistrarOrder(target.Name.Full, null, true)),
         };
     }
 
     /// <summary>Cancels an incoming transfer that has not completed.</summary>
     /// <param name="context">The account and the domain.</param>
     /// <param name="ct">Cancellation token.</param>
-    /// <returns>Done, already applied for a transfer that is already off, not found, or a refusal for one that cannot be cancelled.</returns>
-    /// <exception cref="EnomApiException">Enom could not be reached or answered something the plugin cannot act on.</exception>
-    public async Task<OperationResult<RegistrarRefusalReason>> CancelTransferAsync(RegistrarDomainContext context, CancellationToken ct)
+    /// <returns>
+    /// Done, already applied for a transfer that is already off, not found, or a refusal for one that cannot be
+    /// cancelled.
+    /// </returns>
+    /// <exception cref="EnomApiException">
+    /// Enom could not be reached or answered something the plugin cannot act on.
+    /// </exception>
+    public async Task<OperationResult<RegistrarRefusalReason>> CancelTransferAsync(
+        RegistrarDomainContext context,
+        CancellationToken ct)
     {
         if (!EnomTargets.TryResolve(context.Connection, context.Domain, out var target, out var fault))
         {
@@ -172,15 +197,22 @@ internal sealed class EnomTransferOperations
     }
 
     /// <summary>
-    /// Prepares an outgoing transfer: unlocks the domain and has Enom mail a fresh authorization code to the registrant,
+    /// Prepares an outgoing transfer: unlocks the domain and has Enom mail a fresh authorization code to the
+    /// registrant,
     /// which is the only way Enom hands the code over. The mail is sent on every call, because a call that unlocked the
     /// domain and then lost its answer must still end with the code on its way.
     /// </summary>
     /// <param name="context">The account and the domain.</param>
     /// <param name="ct">Cancellation token.</param>
-    /// <returns>Done when the domain was unlocked now, already applied when it was unlocked already, not found, or a refusal.</returns>
-    /// <exception cref="EnomApiException">Enom could not be reached or answered something the plugin cannot act on.</exception>
-    public async Task<OperationResult<RegistrarRefusalReason>> InitiateOutgoingTransferAsync(RegistrarDomainContext context, CancellationToken ct)
+    /// <returns>
+    /// Done when the domain was unlocked now, already applied when it was unlocked already, not found, or a refusal.
+    /// </returns>
+    /// <exception cref="EnomApiException">
+    /// Enom could not be reached or answered something the plugin cannot act on.
+    /// </exception>
+    public async Task<OperationResult<RegistrarRefusalReason>> InitiateOutgoingTransferAsync(
+        RegistrarDomainContext context,
+        CancellationToken ct)
     {
         if (!EnomTargets.TryResolve(context.Connection, context.Domain, out var target, out var fault))
         {

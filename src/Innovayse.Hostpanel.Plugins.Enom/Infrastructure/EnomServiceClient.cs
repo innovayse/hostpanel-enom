@@ -31,7 +31,11 @@ internal sealed class EnomServiceClient : IEnomServiceApi
     }
 
     /// <inheritdoc/>
-    public async Task<EnomAnswer> EnableAsync(EnomAccount account, EnomDomainName name, EnomService service, CancellationToken ct)
+    public async Task<EnomAnswer> EnableAsync(
+        EnomAccount account,
+        EnomDomainName name,
+        EnomService service,
+        CancellationToken ct)
     {
         var query = EnomQueries.For(name).Add(EnomParameters.Service, EnomWireNames.Service(service));
         var envelope = await _transport.SendAsync(account, EnomCommand.EnableServices, query, ct);
@@ -39,7 +43,11 @@ internal sealed class EnomServiceClient : IEnomServiceApi
     }
 
     /// <inheritdoc/>
-    public async Task<EnomAnswer> DisableAsync(EnomAccount account, EnomDomainName name, EnomService service, CancellationToken ct)
+    public async Task<EnomAnswer> DisableAsync(
+        EnomAccount account,
+        EnomDomainName name,
+        EnomService service,
+        CancellationToken ct)
     {
         var query = EnomQueries.For(name).Add(EnomParameters.Service, EnomWireNames.Service(service));
         var envelope = await _transport.SendAsync(account, EnomCommand.DisableServices, query, ct);
