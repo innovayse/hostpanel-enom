@@ -10,11 +10,11 @@ public sealed class EnomFailuresTests
     [Fact]
     public void ResponseNumber_IsReadByItsParts()
     {
-        var number = new EnomResponseNumber(524181);
+        var number = new EnomResponseNumber(413155);
 
         Assert.Equal(EnomResponseSystem.Authentication, number.Origin);
-        Assert.Equal(EnomResponseError.InsufficientBalance, number.Error);
-        Assert.Equal(181, number.ParameterNumber);
+        Assert.Equal(EnomResponseError.Unauthorized, number.Error);
+        Assert.Equal(155, number.ParameterNumber);
     }
 
     /// <summary>Only six digit numbers are response numbers.</summary>

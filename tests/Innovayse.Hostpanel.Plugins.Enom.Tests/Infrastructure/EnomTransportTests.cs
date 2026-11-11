@@ -31,8 +31,7 @@ public sealed class EnomTransportTests
         Assert.Equal("resellertest.enom.com", request.Host);
         Assert.Equal("/interface.asp", request.Path);
         Assert.Equal(HttpMethod.Post, request.Method);
-        Assert.Equal(string.Empty, request.Address.Query);
-        AssertNoSecrets(request.Address.ToString());
+        Assert.Equal("https://resellertest.enom.com/interface.asp", request.Address.ToString());
         Assert.Equal(FakeEnomServer.Uid, request.Query["uid"]);
         Assert.Equal(FakeEnomServer.Token, request.Query["pw"]);
         Assert.Equal("xml", request.Query["responsetype"]);
