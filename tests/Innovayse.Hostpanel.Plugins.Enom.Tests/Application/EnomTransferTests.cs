@@ -217,6 +217,45 @@ public sealed class EnomTransferTests
         Assert.Equal(reason, result.Reason);
     }
 
+    /// <summary>Every status of an order that is still running keeps the poll going.</summary>
+    /// <param name="status">
+    /// The status of the order, as the number of its enum value: the enum is internal and a test method cannot expose
+    /// it.
+    /// </param>
+    [Theory]
+    [InlineData((int)EnomTransferStatus.New)]
+    [InlineData((int)EnomTransferStatus.AuthorizationSucceeded)]
+    [InlineData((int)EnomTransferStatus.Processing)]
+    [InlineData((int)EnomTransferStatus.Queued)]
+    [InlineData((int)EnomTransferStatus.ReadyForBilling)]
+    public async Task CheckDomainActive_RunningOrder_KeepsPolling(int status)
+    {
+        var harness = new EnomHarness();
+        harness.Server.TransferOrders.Add(
+            new FakeEnomTransferOrder { Id = 1, Domain = "moved.com", Status = (EnomTransferStatus)status });
+
+        var result = await harness.Plugin.CheckDomainActiveAsync(harness.On("moved.com"), CancellationToken.None);
+
+        Assert.True(Assert.IsType<RegistrarOrder>(result.Value).RequiresPolling);
+    }
+
+    /// <summary>
+    /// An order that says complete while the account does not hold the domain contradicts itself, so the plugin throws
+    /// as for an unknown state instead of reporting either outcome.
+    /// </summary>
+    [Fact]
+    public async Task CheckDomainActive_CompleteOrderButDomainNotHeld_Throws()
+    {
+        var harness = new EnomHarness();
+        harness.Server.TransferOrders.Add(
+            new FakeEnomTransferOrder { Id = 1, Domain = "moved.com", Status = EnomTransferStatus.Complete });
+
+        var exception = await Assert.ThrowsAsync<EnomApiException>(
+            () => harness.Plugin.CheckDomainActiveAsync(harness.On("moved.com"), CancellationToken.None));
+
+        Assert.Equal(EnomApiFault.UnknownValue, exception.Fault);
+    }
+
     /// <summary>A status of an order the plugin does not know makes it throw instead of guess.</summary>
     [Fact]
     public async Task CheckDomainActive_UnknownOrderStatus_Throws()

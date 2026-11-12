@@ -110,16 +110,19 @@ internal sealed class FakeEnomServer : HttpMessageHandler
     /// <summary>
     /// Builds the answer of a command Enom refused. The text echoes a value the caller sent, as Enom's does.
     /// </summary>
-    /// <param name="number">The six digit response number.</param>
+    /// <param name="numbers">The six digit response numbers, one for each error of the answer.</param>
     /// <returns>The XML document.</returns>
-    public static string Fail(int number)
+    public static string Fail(params int[] numbers)
     {
         const string echoed = "the-caller-text-sld.test";
+        var errors = string.Concat(numbers.Select((_, index) => $"<Err{index + 1}>Refused: {echoed}</Err{index + 1}>"));
+        var responses = string.Concat(numbers.Select(
+            number => $"<response><ResponseNumber>{number}</ResponseNumber>"
+                + $"<ResponseString>{echoed}</ResponseString></response>"));
         return "<?xml version=\"1.0\" encoding=\"utf-8\"?><interface-response>"
-            + $"<errors><Err1>Refused: {echoed}</Err1></errors><ResponseCount>1</ResponseCount>"
-            + $"<responses><response><ResponseNumber>{number}</ResponseNumber>"
-            + $"<ResponseString>{echoed}</ResponseString></response></responses>"
-            + "<ErrCount>1</ErrCount><Done>true</Done></interface-response>";
+            + $"<errors>{errors}</errors><ResponseCount>{numbers.Length}</ResponseCount>"
+            + $"<responses>{responses}</responses>"
+            + $"<ErrCount>{numbers.Length}</ErrCount><Done>true</Done></interface-response>";
     }
 
     /// <summary>Adds a domain the account holds, expiring a year after the registration moment.</summary>
@@ -157,7 +160,7 @@ internal sealed class FakeEnomServer : HttpMessageHandler
 
         var reply = Intercept?.Invoke(recorded) ?? new FakeReply(HttpStatusCode.OK, Answer(recorded));
         var content = new StringContent(reply.Body, Encoding.UTF8, "text/xml");
-        return new HttpResponseMessage(reply.Status) { Content = content };
+        return new HttpResponseMessage(reply.Status) { Content = content, RequestMessage = request };
     }
 
     /// <summary>Builds one XML element.</summary>

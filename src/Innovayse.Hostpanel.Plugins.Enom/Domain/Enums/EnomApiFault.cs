@@ -33,4 +33,16 @@ internal enum EnomApiFault
     /// Enom refused a step that had to follow work it already did, so the plugin cannot report the work as complete.
     /// </summary>
     FollowUpRefused = 9,
+
+    /// <summary>Enom answered that too many calls were made; the same request may work after a pause.</summary>
+    RateLimited = 10,
+
+    /// <summary>Enom answered with a server error status; the same request may work later.</summary>
+    ServerError = 11,
+
+    /// <summary>The answer did not come from the address that was called, so it is not read.</summary>
+    RedirectedAway = 12,
+
+    /// <summary>The answer is longer than the plugin reads.</summary>
+    TooLarge = 13,
 }

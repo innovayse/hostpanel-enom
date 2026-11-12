@@ -130,8 +130,17 @@ internal sealed class EnomTransferOperations
         {
             EnomTransferStatus.AuthorizationFailed => Refused(RegistrarRefusalReason.EppCodeInvalid),
             EnomTransferStatus.Canceled => Refused(RegistrarRefusalReason.TransferNotAllowed),
-            _ => ValueResult<RegistrarOrder, RegistrarRefusalReason>.Done(
-                new RegistrarOrder(target.Name.Full, null, true)),
+            EnomTransferStatus.New
+                or EnomTransferStatus.AuthorizationSucceeded
+                or EnomTransferStatus.Processing
+                or EnomTransferStatus.Queued
+                or EnomTransferStatus.ReadyForBilling => ValueResult<RegistrarOrder, RegistrarRefusalReason>.Done(
+                    new RegistrarOrder(target.Name.Full, null, true)),
+
+            // The domain is not held, so a complete order contradicts it: the plugin cannot tell whether the transfer
+            // ended or the account lost the domain again, and it must not report either.
+            EnomTransferStatus.Complete => throw UnknownOrderState(),
+            _ => throw UnknownOrderState(),
         };
     }
 
@@ -287,6 +296,13 @@ internal sealed class EnomTransferOperations
     private static EnomTransferOrder? Latest(IReadOnlyList<EnomTransferOrder> orders)
     {
         return orders.OrderByDescending(order => order.Id).FirstOrDefault();
+    }
+
+    /// <summary>Builds the exception for an order whose state does not fit what the account holds.</summary>
+    /// <returns>The exception.</returns>
+    private static EnomApiException UnknownOrderState()
+    {
+        return new EnomApiException(EnomApiFault.UnknownValue, EnomCommand.TpGetOrdersByDomain);
     }
 
     /// <summary>Tells whether an order is still running: created and not yet complete, failed or cancelled.</summary>

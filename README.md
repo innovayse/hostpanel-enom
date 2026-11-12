@@ -87,10 +87,19 @@ account's list of allowed IP addresses (for the test environment, in the test ac
   nothing secret and the logs of the host's HTTP client cannot reveal them. They are never logged and never put in an
   exception, and whatever the HTTP client or the host's pipeline throws is replaced by one exception that names the command
   and the fault only. The connection test answers instead of throwing.
-- Answers are XML read with DTD processing prohibited, no resolver and a size cap.
+- Answers are XML read with DTD processing prohibited, no resolver and a size cap. The body is capped in bytes before
+  it is parsed: the plugin reads the headers first, refuses a declared length above 8 MiB without reading a byte of
+  the body, and abandons a body that does not declare its length as soon as it passes 8 MiB.
+- An answer is read only when its final address is https on the host that was called. The host's HTTP client may follow
+  a redirect, so the plugin checks where the answer came from before it reads the body, and refuses one that came
+  from anywhere else.
+- A call has 30 seconds from the request to the last byte of the answer; the clock is injected, so the tests drive it.
+  A call that runs out of time throws as a timeout, while a cancellation by the caller stays a cancellation. An HTTP
+  429 and an HTTP 5xx are faults of their own, apart from other statuses.
 - A refusal is decided from Enom's numeric response numbers (by system, error and parameter digits) and registry return codes,
   never from Enom's text, which echoes what the caller sent. A temporary fault and every refusal the plugin does not recognise
-  throw, so the host treats the operation as unfinished and retries it.
+  throw, so the host treats the operation as unfinished and retries it. When one answer carries several response numbers,
+  every one of them must be recognised, or the answer throws.
 - Secrets and contact details print masked: the account record, the contact, the transfer order and the forwarding rules
   override their printed form, and the tests check it.
 

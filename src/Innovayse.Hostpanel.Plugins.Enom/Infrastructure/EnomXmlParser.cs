@@ -32,7 +32,8 @@ internal static class EnomXmlParser
     /// <param name="command">The command the answer belongs to.</param>
     /// <returns>The answer, with no failure set: classifying a refusal is the caller's business.</returns>
     /// <exception cref="EnomApiException">
-    /// The body is not the XML document of Enom's API, or says it did not arrive whole.
+    /// The body is not the XML document of Enom's API, says it did not arrive whole, or holds a response number the
+    /// plugin cannot read.
     /// </exception>
     public static EnomEnvelope Parse(Stream stream, EnomCommand command)
     {
@@ -63,10 +64,14 @@ internal static class EnomXmlParser
         var numbers = new List<int>();
         foreach (var text in body.AllTexts(EnomElements.ResponseNumber))
         {
-            if (EnomResponseNumber.TryParse(text, out var number))
+            if (!EnomResponseNumber.TryParse(text, out var number))
             {
-                numbers.Add(number.Value);
+                // A number that cannot be read must not drop out of the list: the others could then look like the
+                // whole answer.
+                throw new EnomApiException(EnomApiFault.Unclassified, command, null, numbers);
             }
+
+            numbers.Add(number.Value);
         }
 
         var rrpCode = body.Number(EnomElements.RrpCode);

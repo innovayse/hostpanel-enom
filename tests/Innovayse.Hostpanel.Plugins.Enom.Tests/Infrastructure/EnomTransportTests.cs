@@ -3,8 +3,10 @@ using Hostpanel.Sdk.Plugins.Registrar;
 using Innovayse.Hostpanel.Plugins.Enom.Application;
 using Innovayse.Hostpanel.Plugins.Enom.Domain;
 using Innovayse.Hostpanel.Plugins.Enom.Domain.Enums;
+using Innovayse.Hostpanel.Plugins.Enom.Infrastructure;
 using Innovayse.Hostpanel.Plugins.Enom.Tests.Support;
 using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.Time.Testing;
 
 namespace Innovayse.Hostpanel.Plugins.Enom.Tests.Infrastructure;
 
@@ -62,14 +64,26 @@ public sealed class EnomTransportTests
     }
 
     /// <summary>
-    /// A non-success HTTP status throws, naming the command and the status and nothing of the request.
+    /// A non-success HTTP status throws, naming the command and the status and nothing of the request; a status that
+    /// says too many calls and a server error are faults of their own, so the host can tell a pause from a failure.
     /// </summary>
-    [Fact]
-    public async Task Response_HttpError_ThrowsWithoutTheRequest()
+    /// <param name="status">The HTTP status Enom answers.</param>
+    /// <param name="fault">
+    /// The fault the plugin reports, as the number of its enum value: the enum is internal and a test method cannot
+    /// expose it.
+    /// </param>
+    [Theory]
+    [InlineData(HttpStatusCode.TooManyRequests, (int)EnomApiFault.RateLimited)]
+    [InlineData(HttpStatusCode.InternalServerError, (int)EnomApiFault.ServerError)]
+    [InlineData(HttpStatusCode.BadGateway, (int)EnomApiFault.ServerError)]
+    [InlineData(HttpStatusCode.ServiceUnavailable, (int)EnomApiFault.ServerError)]
+    [InlineData(HttpStatusCode.Forbidden, (int)EnomApiFault.HttpStatus)]
+    [InlineData(HttpStatusCode.NotFound, (int)EnomApiFault.HttpStatus)]
+    public async Task Response_HttpError_ThrowsWithoutTheRequest(HttpStatusCode status, int fault)
     {
         var harness = new EnomHarness();
         harness.Server.Intercept = _ => new FakeReply(
-            HttpStatusCode.BadGateway,
+            status,
             "<html>proxy text with " + FakeEnomServer.Token + "</html>");
 
         var exception = await Assert.ThrowsAsync<EnomApiException>(
@@ -77,9 +91,159 @@ public sealed class EnomTransportTests
                 new RegistrarAvailabilityContext(harness.Connection, "example.com"),
                 CancellationToken.None));
 
-        Assert.Equal(EnomApiFault.HttpStatus, exception.Fault);
-        Assert.Equal(502, exception.HttpStatus);
+        Assert.Equal((EnomApiFault)fault, exception.Fault);
+        Assert.Equal((int)status, exception.HttpStatus);
         AssertNoSecrets(exception.Message);
+    }
+
+    /// <summary>
+    /// An answer that announces a body above the cap is refused without a byte of the body being read.
+    /// </summary>
+    [Fact]
+    public async Task Response_DeclaredLengthAboveTheCap_IsRefusedUnread()
+    {
+        const long declared = EnomTransport.MaxResponseBytes + 1;
+        var body = new CountingStream(declared);
+        var plugin = PluginOver(new StubHandler(_ => Answer(body, declared)), TimeProvider.System);
+
+        var exception = await Assert.ThrowsAsync<EnomApiException>(() => CheckAsync(plugin, CancellationToken.None));
+
+        Assert.Equal(EnomApiFault.TooLarge, exception.Fault);
+        Assert.Equal(0, body.BytesRead);
+    }
+
+    /// <summary>
+    /// A body that does not announce its length is read in steps and abandoned once it passes the cap, so an endless
+    /// body cannot fill the memory of the host.
+    /// </summary>
+    [Fact]
+    public async Task Response_BodyAboveTheCapWithoutALength_IsAbandonedAtTheCap()
+    {
+        const long size = 2L * EnomTransport.MaxResponseBytes;
+        var body = new CountingStream(size);
+        var plugin = PluginOver(new StubHandler(_ => Answer(body, null)), TimeProvider.System);
+
+        var exception = await Assert.ThrowsAsync<EnomApiException>(() => CheckAsync(plugin, CancellationToken.None));
+
+        Assert.Equal(EnomApiFault.TooLarge, exception.Fault);
+        Assert.InRange(body.BytesRead, EnomTransport.MaxResponseBytes, size - 1);
+    }
+
+    /// <summary>
+    /// An answer whose final address is not https on the host that was called, for instance after a redirect the host
+    /// client followed, is refused without its body being read.
+    /// </summary>
+    /// <param name="final">The final address of the answer.</param>
+    [Theory]
+    [InlineData("https://elsewhere.example.test/interface.asp")]
+    [InlineData("http://resellertest.enom.com/interface.asp")]
+    [InlineData("https://resellertest.enom.com:8443/interface.asp")]
+    public async Task Response_FromAnotherAddress_IsRefusedUnread(string final)
+    {
+        var body = new CountingStream(100);
+        var plugin = PluginOver(
+            new StubHandler(
+                request =>
+                {
+                    var response = Answer(body, null);
+                    response.RequestMessage = new HttpRequestMessage(request.Method, final);
+                    return response;
+                }),
+            TimeProvider.System);
+
+        var exception = await Assert.ThrowsAsync<EnomApiException>(() => CheckAsync(plugin, CancellationToken.None));
+
+        Assert.Equal(EnomApiFault.RedirectedAway, exception.Fault);
+        Assert.Equal(0, body.BytesRead);
+    }
+
+    /// <summary>
+    /// A call that has waited less than thirty seconds on the plugin clock is still waiting, and one more second makes
+    /// it a timeout.
+    /// </summary>
+    [Fact]
+    public async Task Timeout_AfterThirtySeconds_ThrowsTimeout()
+    {
+        var time = new FakeTimeProvider();
+        var pending = CheckAsync(PluginOver(new StubHandler(NeverAnswersAsync), time), CancellationToken.None);
+
+        time.Advance(TimeSpan.FromSeconds(29));
+
+        Assert.False(pending.IsCompleted);
+        time.Advance(TimeSpan.FromSeconds(1));
+        var exception = await Assert.ThrowsAsync<EnomApiException>(() => pending);
+        Assert.Equal(EnomApiFault.Timeout, exception.Fault);
+    }
+
+    /// <summary>A cancellation the caller asks for while the call waits stays a cancellation, not a timeout.</summary>
+    [Fact]
+    public async Task Cancellation_WhileWaiting_StaysACancellation()
+    {
+        var plugin = PluginOver(new StubHandler(NeverAnswersAsync), new FakeTimeProvider());
+        using var source = new CancellationTokenSource();
+        var pending = CheckAsync(plugin, source.Token);
+
+        await source.CancelAsync();
+
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => pending);
+    }
+
+    /// <summary>
+    /// An answer with several response numbers is a final refusal only when every one is recognised: one the plugin
+    /// does not recognise makes it throw, even beside a recognised one.
+    /// </summary>
+    [Fact]
+    public async Task Refusal_RecognisedBesideUnrecognised_Throws()
+    {
+        var harness = new EnomHarness();
+        harness.Server.Intercept = _ => new FakeReply(
+            HttpStatusCode.OK,
+            FakeEnomServer.Fail(FakeEnomServer.NotHeld, 299999));
+
+        var exception = await Assert.ThrowsAsync<EnomApiException>(
+            () => harness.Plugin.CheckAvailabilityAsync(
+                new RegistrarAvailabilityContext(harness.Connection, "example.com"),
+                CancellationToken.None));
+
+        Assert.Equal(EnomApiFault.Unclassified, exception.Fault);
+        Assert.Equal(new[] { FakeEnomServer.NotHeld, 299999 }, exception.ResponseNumbers.ToArray());
+    }
+
+    /// <summary>A temporary fault beside a recognised refusal throws as transient, so the host retries.</summary>
+    [Fact]
+    public async Task Refusal_RecognisedBesideSystemFault_ThrowsAsTransient()
+    {
+        var harness = new EnomHarness();
+        harness.Server.Intercept = _ => new FakeReply(
+            HttpStatusCode.OK,
+            FakeEnomServer.Fail(FakeEnomServer.NotHeld, FakeEnomServer.SystemFault));
+
+        var exception = await Assert.ThrowsAsync<EnomApiException>(
+            () => harness.Plugin.CheckAvailabilityAsync(
+                new RegistrarAvailabilityContext(harness.Connection, "example.com"),
+                CancellationToken.None));
+
+        Assert.Equal(EnomApiFault.Transient, exception.Fault);
+    }
+
+    /// <summary>A response number that cannot be read is not dropped: it makes the answer throw.</summary>
+    [Fact]
+    public async Task Refusal_UnreadableResponseNumber_Throws()
+    {
+        var harness = new EnomHarness();
+        harness.Server.Intercept = _ => new FakeReply(
+            HttpStatusCode.OK,
+            "<interface-response><responses>"
+            + "<response><ResponseNumber>316153</ResponseNumber></response>"
+            + "<response><ResponseNumber>not-a-number</ResponseNumber></response>"
+            + "</responses><ErrCount>2</ErrCount><Done>true</Done></interface-response>");
+
+        var exception = await Assert.ThrowsAsync<EnomApiException>(
+            () => harness.Plugin.CheckAvailabilityAsync(
+                new RegistrarAvailabilityContext(harness.Connection, "example.com"),
+                CancellationToken.None));
+
+        Assert.Equal(EnomApiFault.Unclassified, exception.Fault);
     }
 
     /// <summary>An answer that is not Enom's XML, or that did not arrive whole, throws.</summary>
@@ -246,6 +410,51 @@ public sealed class EnomTransportTests
         var account = new EnomAccount(FakeEnomServer.Uid, FakeEnomServer.Token, EnomEnvironment.Test);
 
         AssertNoSecrets(account.ToString());
+    }
+
+    /// <summary>Builds a plugin over a handler and a clock.</summary>
+    /// <param name="handler">The fake HTTP boundary.</param>
+    /// <param name="time">The clock the request timeout runs on.</param>
+    /// <returns>The plugin.</returns>
+    private static EnomRegistrar PluginOver(HttpMessageHandler handler, TimeProvider time)
+    {
+        return new EnomRegistrar(
+            new FakePanelTransport(handler),
+            new ConfigurationBuilder().Build(),
+            new RecordingLogger(),
+            time);
+    }
+
+    /// <summary>Runs an availability check on the connection of the shared fixtures.</summary>
+    /// <param name="plugin">The plugin.</param>
+    /// <param name="ct">Cancellation token.</param>
+    /// <returns>A task that completes when the check has.</returns>
+    private static Task CheckAsync(EnomRegistrar plugin, CancellationToken ct)
+    {
+        return plugin.CheckAvailabilityAsync(
+            new RegistrarAvailabilityContext(new EnomHarness().Connection, "example.com"),
+            ct);
+    }
+
+    /// <summary>Builds a successful answer over a body.</summary>
+    /// <param name="body">The body.</param>
+    /// <param name="declaredLength">The length the answer announces, or <see langword="null"/> for none.</param>
+    /// <returns>The answer.</returns>
+    private static HttpResponseMessage Answer(Stream body, long? declaredLength)
+    {
+        var content = new StreamContent(body);
+        content.Headers.ContentLength = declaredLength;
+        return new HttpResponseMessage(HttpStatusCode.OK) { Content = content };
+    }
+
+    /// <summary>Waits for an answer that never comes, as a network that has gone silent does.</summary>
+    /// <param name="request">The request.</param>
+    /// <param name="ct">Cancellation token.</param>
+    /// <returns>Never completes normally.</returns>
+    private static async Task<HttpResponseMessage> NeverAnswersAsync(HttpRequestMessage request, CancellationToken ct)
+    {
+        await Task.Delay(Timeout.InfiniteTimeSpan, ct);
+        return new HttpResponseMessage(HttpStatusCode.OK) { RequestMessage = request };
     }
 
     /// <summary>

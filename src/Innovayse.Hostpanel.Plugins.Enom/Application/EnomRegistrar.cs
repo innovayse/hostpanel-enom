@@ -50,9 +50,23 @@ public sealed class EnomRegistrar : RegistrarProviderBase, IRegistrarOperationsP
     /// <param name="configuration">Composed configuration of the host.</param>
     /// <param name="logger">Structured logger.</param>
     public EnomRegistrar(IPanelTransport transport, IConfiguration configuration, ILogger<EnomRegistrar> logger)
+        : this(transport, configuration, logger, TimeProvider.System)
+    {
+    }
+
+    /// <summary>Initializes the plugin with the clock its request timeouts run on; tests drive that clock.</summary>
+    /// <param name="transport">The host's transport: the only way the plugin reaches the network.</param>
+    /// <param name="configuration">Composed configuration of the host.</param>
+    /// <param name="logger">Structured logger.</param>
+    /// <param name="time">The clock the request timeout of every call runs on.</param>
+    internal EnomRegistrar(
+        IPanelTransport transport,
+        IConfiguration configuration,
+        ILogger<EnomRegistrar> logger,
+        TimeProvider time)
         : base(PluginId, configuration, logger)
     {
-        var enom = new EnomTransport(transport, logger);
+        var enom = new EnomTransport(transport, logger, time);
         var domainClient = new EnomDomainClient(enom);
         var nameserverClient = new EnomNameserverClient(enom);
         var contactClient = new EnomContactClient(enom);
