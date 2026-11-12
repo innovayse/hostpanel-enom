@@ -80,14 +80,16 @@ public sealed class PluginManifestTests
         Assert.Equal(2, manifest.Capabilities.Count);
     }
 
-    /// <summary>The plugin compiles against the SDK that has the registrar contract, 3.6 or later.</summary>
+    /// <summary>
+    /// The plugin compiles against the SDK that has the registrar contract and the plugin HTTP helper, 3.7 or later.
+    /// </summary>
     [Fact]
     public void Plugin_IsBuiltAgainstTheRegistrarSdk()
     {
         var sdk = typeof(EnomRegistrar).Assembly.GetReferencedAssemblies().Single(name => name.Name == "Hostpanel.Sdk");
 
         Assert.NotNull(sdk.Version);
-        Assert.True(sdk.Version >= new Version(3, 6, 0, 0));
+        Assert.True(sdk.Version >= new Version(3, 7, 0, 0));
     }
 
     /// <summary>The manifest version equals the assembly version, so a release cannot ship a stale manifest.</summary>

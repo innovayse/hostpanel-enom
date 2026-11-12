@@ -1,4 +1,5 @@
 using System.Text;
+using Hostpanel.Sdk.Plugins.Diagnostics;
 
 namespace Innovayse.Hostpanel.Plugins.Enom.Domain;
 
@@ -15,8 +16,8 @@ internal sealed record EnomForwardingRule(string Alias, string Destination)
     /// <returns>Always <see langword="true"/>: members are written.</returns>
     private bool PrintMembers(StringBuilder builder)
     {
-        builder.Append("Alias = ").Append(EnomMask.Text);
-        builder.Append(", Destination = ").Append(EnomMask.Text);
+        builder.Append("Alias = ").Append(SecretMask.Text);
+        builder.Append(", Destination = ").Append(SecretMask.Text);
         return true;
     }
 }
