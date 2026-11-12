@@ -11,7 +11,7 @@ DNS records, e-mail forwarding, WHOIS privacy and the price list. It is an exter
 that references only the published `Hostpanel.Sdk` package.
 
 - Plugin id: `enom`, type `Registrar`, manifest version 2.
-- SDK: `Hostpanel.Sdk` **3.6.0**, the first release with the registrar contract, pinned in `Directory.Packages.props`.
+- SDK: `Hostpanel.Sdk` **3.7.0**, pinned in `Directory.Packages.props`.
 - Target: `net8.0`.
 - License: proprietary, all rights reserved by Innovayse (see `LICENSE`).
 
@@ -111,7 +111,7 @@ account's list of allowed IP addresses (for the test environment, in the test ac
 3. In Hostpanel open Settings, Plugin Manager, Install Plugin and upload the ZIP. Restart from the banner.
 4. Open Integrations, the Enom card, enter the account id and the API token, keep test mode on first, save and enable.
 
-The host must run Hostpanel.Sdk 3.6 or later.
+The host must run Hostpanel.Sdk 3.7 or later.
 
 ## Development
 
@@ -163,7 +163,7 @@ The package is signed with an Ed25519 key that belongs to Innovayse. The private
 One-time setup by the repository owner is the same as for every Innovayse plugin: the `release` environment with required
 reviewers, the secrets `PLUGIN_SIGNING_KEY`, `PLUGIN_SIGNING_KEY_ID` and `HOSTPANEL_PLUGINS_API_KEY`, the variables
 `HOSTPANEL_SIGNER_REF` and `HOSTPANEL_PLUGINS_API_URL`, and the plugin id `enom` registered under the official publisher.
-The pipeline cannot run until `Hostpanel.Sdk` 3.6.0 is on nuget.org.
+The pipeline cannot run until `Hostpanel.Sdk` 3.7.0 is on nuget.org.
 
 ## Assumptions to verify in the test environment
 

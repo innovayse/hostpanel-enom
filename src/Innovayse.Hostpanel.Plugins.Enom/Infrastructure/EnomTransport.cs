@@ -1,4 +1,6 @@
 using System.Net;
+using Hostpanel.Sdk.Plugins.Enums;
+using Hostpanel.Sdk.Plugins.Http;
 using Hostpanel.Sdk.Plugins.Provisioning;
 using Innovayse.Hostpanel.Plugins.Enom.Domain;
 using Innovayse.Hostpanel.Plugins.Enom.Domain.Enums;
@@ -13,6 +15,8 @@ namespace Innovayse.Hostpanel.Plugins.Enom.Infrastructure;
 /// log of the host's HTTP client cannot reveal them. An exception from the client or the pipeline behind it is replaced
 /// by one that names only the command and the fault, because the original message can carry request details. The answer
 /// is accepted only from the host that was called, is read with a limit on its size and has a fixed time to arrive.
+/// The bounded send and read are the SDK's <see cref="PluginHttp"/>; this class only maps its faults to
+/// <see cref="EnomApiException"/>.
 /// </summary>
 internal sealed class EnomTransport
 {
@@ -22,10 +26,7 @@ internal sealed class EnomTransport
     /// </summary>
     internal const int MaxResponseBytes = 8 * 1024 * 1024;
 
-    /// <summary>The number of bytes read from the answer in one step.</summary>
-    private const int ReadChunkBytes = 16 * 1024;
-
-    /// <summary>The longest one call to Enom may take, from the request to the last byte of the answer.</summary>
+    /// <summary>The longest the send of one call may take, and the longest the read of its answer may take.</summary>
     private static readonly TimeSpan RequestTimeout = TimeSpan.FromSeconds(30);
 
     /// <summary>The host's transport, which routes every request through its address guard and timeouts.</summary>
@@ -36,8 +37,8 @@ internal sealed class EnomTransport
     /// </summary>
     private readonly ILogger _logger;
 
-    /// <summary>The clock the request timeout runs on, so a test can drive it.</summary>
-    private readonly TimeProvider _time;
+    /// <summary>The bounded send and read, on the clock the timeout runs on so a test can drive it.</summary>
+    private readonly PluginHttp _http;
 
     /// <summary>Initializes the transport.</summary>
     /// <param name="transport">
@@ -49,7 +50,7 @@ internal sealed class EnomTransport
     {
         _transport = transport;
         _logger = logger;
-        _time = time;
+        _http = new PluginHttp(time);
     }
 
     /// <summary>Sends a command.</summary>
@@ -79,33 +80,28 @@ internal sealed class EnomTransport
             .AddAll(query);
         var address = new Uri(EnomEndpoints.For(account.Environment));
 
-        using var timer = new CancellationTokenSource(RequestTimeout, _time);
-        using var linked = CancellationTokenSource.CreateLinkedTokenSource(ct, timer.Token);
         EnomEnvelope envelope;
         try
         {
             using var request = new HttpRequestMessage(HttpMethod.Post, address) { Content = full.ToFormContent() };
-
-            // The headers only: with the default the client reads the whole body into memory before it returns, which
-            // would make the limit on the body below no limit at all.
-            using var response = await _transport.CreateClient()
-                .SendAsync(request, HttpCompletionOption.ResponseHeadersRead, linked.Token);
-            RequireCalledHost(response, address, command);
+            using var response = await _http.SendAsync(_transport.CreateClient(), request, RequestTimeout, ct);
+            PluginHttp.EnsureFinalHost(response, address);
             if (response.StatusCode != HttpStatusCode.OK)
             {
                 throw new EnomApiException(FaultOf(response.StatusCode), command, (int)response.StatusCode);
             }
 
-            await using var body = await ReadBoundedAsync(response.Content, command, linked.Token);
+            var bytes = await _http.ReadBoundedAsync(response, MaxResponseBytes, RequestTimeout, ct);
+            await using var body = new MemoryStream(bytes);
             envelope = EnomXmlParser.Parse(body, command);
         }
         catch (OperationCanceledException) when (ct.IsCancellationRequested)
         {
             throw;
         }
-        catch (OperationCanceledException)
+        catch (PluginHttpException exception)
         {
-            throw new EnomApiException(EnomApiFault.Timeout, command);
+            throw new EnomApiException(FaultOf(exception.Fault), command);
         }
         catch (EnomApiException)
         {
@@ -113,34 +109,12 @@ internal sealed class EnomTransport
         }
         catch (Exception)
         {
-            // Whatever the host's pipeline throws (a refused address, a handler, a reader) is a failure to get an
-            // answer; its own message is never passed on.
+            // Whatever the host's pipeline throws (a handler, a reader) is a failure to get an answer; its own
+            // message is never passed on.
             throw new EnomApiException(EnomApiFault.Transport, command);
         }
 
         return envelope.ErrorCount == 0 ? envelope : envelope with { Failure = Resolve(envelope, command) };
-    }
-
-    /// <summary>
-    /// Refuses an answer that did not come from the address that was called. The host's HTTP client may follow a
-    /// redirect on its own, so the final address of the answer is checked before anything of it is read. An answer that
-    /// does not report its address is refused too: the client always fills it in, so a missing one cannot be vouched
-    /// for.
-    /// </summary>
-    /// <param name="response">The answer, whose body has not been read.</param>
-    /// <param name="called">The address that was called.</param>
-    /// <param name="command">The command that was sent.</param>
-    /// <exception cref="EnomApiException">The answer came from another host or port, or not over https.</exception>
-    private static void RequireCalledHost(HttpResponseMessage response, Uri called, EnomCommand command)
-    {
-        var final = response.RequestMessage?.RequestUri;
-        if (final is null
-            || final.Scheme != Uri.UriSchemeHttps
-            || !string.Equals(final.Host, called.Host, StringComparison.OrdinalIgnoreCase)
-            || final.Port != called.Port)
-        {
-            throw new EnomApiException(EnomApiFault.RedirectedAway, command, (int)response.StatusCode);
-        }
     }
 
     /// <summary>Tells the fault an HTTP status other than success is: too many calls, Enom failing, or other.</summary>
@@ -156,43 +130,18 @@ internal sealed class EnomTransport
         };
     }
 
-    /// <summary>
-    /// Reads at most <see cref="MaxResponseBytes"/> of an answer body. The body is still on the wire when this starts:
-    /// one that announces more than the limit is refused without a byte of it being read, and one that does not
-    /// announce its length is read in steps and abandoned as soon as it passes the limit.
-    /// </summary>
-    /// <param name="content">The body.</param>
-    /// <param name="command">The command that was sent.</param>
-    /// <param name="ct">Cancellation token.</param>
-    /// <returns>The body, positioned at its start.</returns>
-    /// <exception cref="EnomApiException">The body is longer than <see cref="MaxResponseBytes"/>.</exception>
-    private static async Task<MemoryStream> ReadBoundedAsync(
-        HttpContent content,
-        EnomCommand command,
-        CancellationToken ct)
+    /// <summary>Tells the fault a failure of the SDK's HTTP helper is.</summary>
+    /// <param name="fault">The fault of the helper.</param>
+    /// <returns>The fault.</returns>
+    private static EnomApiFault FaultOf(PluginHttpFault fault)
     {
-        if (content.Headers.ContentLength > MaxResponseBytes)
+        return fault switch
         {
-            throw new EnomApiException(EnomApiFault.TooLarge, command);
-        }
-
-        await using var stream = await content.ReadAsStreamAsync(ct);
-        var buffer = new MemoryStream();
-        var chunk = new byte[ReadChunkBytes];
-        int read;
-        while ((read = await stream.ReadAsync(chunk.AsMemory(), ct)) > 0)
-        {
-            if (buffer.Length + read > MaxResponseBytes)
-            {
-                await buffer.DisposeAsync();
-                throw new EnomApiException(EnomApiFault.TooLarge, command);
-            }
-
-            buffer.Write(chunk, 0, read);
-        }
-
-        buffer.Position = 0;
-        return buffer;
+            PluginHttpFault.TooLarge => EnomApiFault.TooLarge,
+            PluginHttpFault.UnexpectedHost => EnomApiFault.RedirectedAway,
+            PluginHttpFault.TimedOut => EnomApiFault.Timeout,
+            _ => EnomApiFault.Transport,
+        };
     }
 
     /// <summary>

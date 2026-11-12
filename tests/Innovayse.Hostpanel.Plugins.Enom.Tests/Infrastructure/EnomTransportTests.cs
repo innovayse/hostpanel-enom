@@ -1,4 +1,5 @@
 using System.Net;
+using Hostpanel.Sdk.Plugins.Http;
 using Hostpanel.Sdk.Plugins.Registrar;
 using Innovayse.Hostpanel.Plugins.Enom.Application;
 using Innovayse.Hostpanel.Plugins.Enom.Domain;
@@ -467,5 +468,17 @@ public sealed class EnomTransportTests
         Assert.DoesNotContain(FakeEnomServer.Uid, text, StringComparison.Ordinal);
         Assert.DoesNotContain("interface.asp", text, StringComparison.Ordinal);
         Assert.DoesNotContain("pw=", text, StringComparison.Ordinal);
+    }
+
+    /// <summary>
+    /// The plugin reads a 3xx answer and decides itself, so it relies on a client that does not follow redirects;
+    /// the SDK contract proves that the kind of client a host hands out returns the redirect as it is.
+    /// </summary>
+    /// <returns>A task that finishes when the check has run.</returns>
+    [Fact]
+    public async Task Transport_Client_DoesNotFollowARedirect()
+    {
+        await PluginHttpContract.AssertRedirectIsNotFollowedAsync(
+            () => new HttpClient(new SocketsHttpHandler { AllowAutoRedirect = false }));
     }
 }

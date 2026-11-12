@@ -1,4 +1,5 @@
 using System.Text;
+using Hostpanel.Sdk.Plugins.Diagnostics;
 
 namespace Innovayse.Hostpanel.Plugins.Enom.Domain;
 
@@ -20,7 +21,7 @@ internal sealed record EnomTransferPurchase(
     private bool PrintMembers(StringBuilder builder)
     {
         builder.Append("Name = ").Append(Name.Full);
-        builder.Append(", AuthorizationCode = ").Append(EnomMask.Text);
+        builder.Append(", AuthorizationCode = ").Append(SecretMask.Text);
         builder.Append(", Registrant = ").Append(Registrant);
         return true;
     }

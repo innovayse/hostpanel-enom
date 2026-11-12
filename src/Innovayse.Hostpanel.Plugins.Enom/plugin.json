@@ -2,7 +2,7 @@
   "manifestVersion": 2,
   "id": "enom",
   "name": "Enom",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "author": "Innovayse",
   "description": "Register, transfer and renew domains through your Enom reseller account, and manage their nameservers, contacts, DNS records and e-mail forwarding.",
   "type": "Registrar",

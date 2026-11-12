@@ -6,8 +6,17 @@ All notable changes to this plugin are documented here. The format follows
 
 ## [Unreleased]
 
+## [1.0.1] - 2026-11-12
+
 ### Changed
 
+- The plugin is built on `Hostpanel.Sdk` 3.7.0, pinned to exactly that version.
+- The mask printed in place of a secret is the SDK's `SecretMask.Text`; the local `EnomMask` is removed.
+- The bounded send, the bounded read of the body, the timeout and the check of the final host are the SDK's
+  `PluginHttp`. The hand written copies in `EnomTransport` are removed, and a fault of `PluginHttp` is mapped to the
+  plugin's own `EnomApiException` in one place. The timeout now bounds the send and the read of the body each, not the
+  two together, and a redirected answer carries no HTTP status. A test runs
+  `PluginHttpContract.AssertRedirectIsNotFollowedAsync`.
 - The check of a pending transfer order names its unknown state once: a complete order for a domain the account does
   not hold and a status the plugin does not know share one default arm of the status switch, with the reason written
   there. Both still throw as an unknown state, and a test now pins the fault of each.
