@@ -66,8 +66,8 @@ internal static class EnomXmlParser
         {
             if (!EnomResponseNumber.TryParse(text, out var number))
             {
-                // A number that cannot be read must not drop out of the list: the others could then look like the
-                // whole answer.
+                // A number that cannot be read must not drop out of the list: the others could then look like the whole
+                // answer.
                 throw new EnomApiException(EnomApiFault.Unclassified, command, null, numbers);
             }
 

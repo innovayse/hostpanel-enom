@@ -4,6 +4,15 @@ All notable changes to this plugin are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the plugin follows
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Changed
+
+- The check of a pending transfer order names its unknown state once: a complete order for a domain the account does
+  not hold and a status the plugin does not know share one default arm of the status switch, with the reason written
+  there. Both still throw as an unknown state, and a test now pins the fault of each.
+- Two comments, the summary of the transport and a note in the XML parser, are wrapped to the full line width.
+
 ## [1.0.0]
 
 The first release; the version in `plugin.json` and the project is 1.0.0, and the release tag is `v1.0.0`.

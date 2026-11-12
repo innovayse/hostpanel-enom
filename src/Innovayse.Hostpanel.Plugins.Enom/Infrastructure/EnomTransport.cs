@@ -11,9 +11,8 @@ namespace Innovayse.Hostpanel.Plugins.Enom.Infrastructure;
 /// Sends a command to Enom and returns the answer, or throws when there is no answer the plugin can act on. The
 /// credentials travel in the body of a POST request, never in the address, so the address holds nothing secret and a
 /// log of the host's HTTP client cannot reveal them. An exception from the client or the pipeline behind it is replaced
-/// by one that names only the command and the fault, because the original message can carry request details. The
-/// answer is accepted only from the host that was called, is read with a limit on its size and has a fixed time to
-/// arrive.
+/// by one that names only the command and the fault, because the original message can carry request details. The answer
+/// is accepted only from the host that was called, is read with a limit on its size and has a fixed time to arrive.
 /// </summary>
 internal sealed class EnomTransport
 {
