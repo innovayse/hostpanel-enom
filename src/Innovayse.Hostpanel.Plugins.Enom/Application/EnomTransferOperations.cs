@@ -137,9 +137,9 @@ internal sealed class EnomTransferOperations
                 or EnomTransferStatus.ReadyForBilling => ValueResult<RegistrarOrder, RegistrarRefusalReason>.Done(
                     new RegistrarOrder(target.Name.Full, null, true)),
 
-            // The domain is not held, so a complete order contradicts it: the plugin cannot tell whether the transfer
-            // ended or the account lost the domain again, and it must not report either.
-            EnomTransferStatus.Complete => throw UnknownOrderState(),
+            // A complete order contradicts a domain the account does not hold: the plugin cannot tell whether the
+            // transfer ended or the account lost the domain again. A status the plugin does not know is as unclear.
+            // Neither is reported as an outcome, so both throw.
             _ => throw UnknownOrderState(),
         };
     }

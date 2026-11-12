@@ -256,7 +256,10 @@ public sealed class EnomTransferTests
         Assert.Equal(EnomApiFault.UnknownValue, exception.Fault);
     }
 
-    /// <summary>A status of an order the plugin does not know makes it throw instead of guess.</summary>
+    /// <summary>
+    /// A status of an order the plugin does not know makes it throw instead of guess, with the same fault as a complete
+    /// order for a domain that is not held, because both end in the one default arm of the status switch.
+    /// </summary>
     [Fact]
     public async Task CheckDomainActive_UnknownOrderStatus_Throws()
     {
@@ -264,8 +267,10 @@ public sealed class EnomTransferTests
         harness.Server.TransferOrders.Add(
             new FakeEnomTransferOrder { Id = 1, Domain = "moved.com", Status = (EnomTransferStatus)42 });
 
-        await Assert.ThrowsAsync<EnomApiException>(
+        var exception = await Assert.ThrowsAsync<EnomApiException>(
             () => harness.Plugin.CheckDomainActiveAsync(harness.On("moved.com"), CancellationToken.None));
+
+        Assert.Equal(EnomApiFault.UnknownValue, exception.Fault);
     }
 
     /// <summary>A transfer that is already complete cannot be cancelled.</summary>
