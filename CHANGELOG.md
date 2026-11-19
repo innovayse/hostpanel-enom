@@ -6,6 +6,10 @@ All notable changes to this plugin are documented here. The format follows
 
 ## [Unreleased]
 
+### Changed
+
+- The account id setting is declared as `account_id`, the key the host already stores for eNom (it was `account_name`), so an id an operator saved in the host carries over. The plugin id and the `api_key` key are unchanged.
+
 ## [1.0.1] - 2026-11-12
 
 ### Changed

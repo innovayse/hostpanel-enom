@@ -25,11 +25,11 @@
   ],
   "settings": [
     {
-      "key": "account_name",
-      "label": "setting.accountName",
+      "key": "account_id",
+      "label": "setting.accountId",
       "type": "text",
       "required": true,
-      "description": "setting.accountName.help"
+      "description": "setting.accountId.help"
     },
     {
       "key": "api_key",
@@ -49,24 +49,24 @@
   ],
   "locales": {
     "en": {
-      "setting.accountName": "Account ID",
-      "setting.accountName.help": "The login id of your Enom reseller account.",
+      "setting.accountId": "Account ID",
+      "setting.accountId.help": "The login id of your Enom reseller account.",
       "setting.apiKey": "API token",
       "setting.apiKey.help": "The API token of the same account. Enom must also allow the address of this panel in the account's list of allowed IP addresses.",
       "setting.testMode": "Test mode",
       "setting.testMode.help": "Sends every call to Enom's test environment, where nothing is really registered. Switch it off only with the credentials of your live account."
     },
     "ru": {
-      "setting.accountName": "Идентификатор аккаунта",
-      "setting.accountName.help": "Логин вашего реселлерского аккаунта Enom.",
+      "setting.accountId": "Идентификатор аккаунта",
+      "setting.accountId.help": "Логин вашего реселлерского аккаунта Enom.",
       "setting.apiKey": "API-токен",
       "setting.apiKey.help": "API-токен того же аккаунта. В аккаунте Enom также должен быть разрешён IP-адрес этой панели.",
       "setting.testMode": "Тестовый режим",
       "setting.testMode.help": "Все вызовы идут в тестовую среду Enom, где ничего не регистрируется по-настоящему. Выключайте только с данными боевого аккаунта."
     },
     "hy": {
-      "setting.accountName": "Հաշվի նույնացուցիչ",
-      "setting.accountName.help": "Ձեր Enom վերավաճառողի հաշվի մուտքանունը։",
+      "setting.accountId": "Հաշվի նույնացուցիչ",
+      "setting.accountId.help": "Ձեր Enom վերավաճառողի հաշվի մուտքանունը։",
       "setting.apiKey": "API թոքեն",
       "setting.apiKey.help": "Նույն հաշվի API թոքենը։ Enom-ի հաշվում պետք է թույլատրված լինի նաև այս վահանակի IP հասցեն։",
       "setting.testMode": "Փորձնական ռեժիմ",

@@ -73,7 +73,7 @@ Configured on the Integrations page after installing the plugin. The host builds
 
 | Key | Type | Required | Meaning |
 |---|---|---|---|
-| `account_name` | text | yes | The login id of the Enom reseller account. |
+| `account_id` | text | yes | The login id of the Enom reseller account. |
 | `api_key` | secret | yes | The API token of the same account. Stored encrypted by the host and never logged. |
 | `test_mode` | switch, on by default | no | Sends every call to Enom's test environment (`resellertest.enom.com`). Switch it off only with live credentials. |
 

@@ -23,7 +23,7 @@ public sealed class PluginManifestTests
     private const string AccessibleAdditions = " role=\"img\"><title>Enom</title>";
 
     /// <summary>The settings the host turns into the registrar connection of every call.</summary>
-    private static readonly string[] ConnectionSettings = ["account_name", "api_key", "test_mode"];
+    private static readonly string[] ConnectionSettings = ["account_id", "api_key", "test_mode"];
 
     /// <summary>
     /// Reads the manifest the way the SDK types describe it: camelCase names, enum names in any case.
@@ -114,8 +114,8 @@ public sealed class PluginManifestTests
         var settings = Load().GetSettings().ToDictionary(s => s.Key);
 
         Assert.Equal(ConnectionSettings.Order(StringComparer.Ordinal), settings.Keys.Order(StringComparer.Ordinal));
-        Assert.Equal(PluginSettingType.Text, settings["account_name"].Type);
-        Assert.True(settings["account_name"].Required);
+        Assert.Equal(PluginSettingType.Text, settings["account_id"].Type);
+        Assert.True(settings["account_id"].Required);
         Assert.Equal(PluginSettingType.Secret, settings["api_key"].Type);
         Assert.True(settings["api_key"].Required);
         Assert.Equal(PluginSettingType.Boolean, settings["test_mode"].Type);
