@@ -4,11 +4,20 @@ All notable changes to this plugin are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the plugin follows
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased]
+## [1.1.0] - 2026-11-20
+
+### Added
+
+- The optional `IPluginStatus`: the Integrations page shows the connection test run with the saved settings. A live account that works is healthy, test mode that works is degraded with a sentence saying that nothing is really registered, and missing, refused or unreachable settings are unavailable. The detail never carries the account id, the token or a word Enom wrote.
+- `EnomConfigKeys` holds the keys of the three settings once.
 
 ### Changed
 
-- The account id setting is declared as `account_id`, the key the host already stores for eNom (it was `account_name`), so an id an operator saved in the host carries over. The plugin id and the `api_key` key are unchanged.
+- The help of the test mode setting says in English, Russian and Armenian that the switch stays on until it is turned off and that nothing is really registered while it is on. The default stays on, because a live account is never used by accident.
+- The manifest description and the README say that Enom rewrites a DNS zone as a whole, so a record change made elsewhere between the read and the write can be lost. Enom has no command that changes one record.
+- The plugin is built on `Hostpanel.Sdk` 3.10.0, pinned to exactly that version. `sdkVersion` in `plugin.json` stays `1.0`, the one value the host supports.
+- `rules/plugin.md` names this plugin instead of the `<Name>` placeholder.
+- The account id setting is declared as `account_id`, the key the host already stores for eNom (it was `account_name`), so an id an operator saved in the host carries over. The plugin id and the `api_key` key are unchanged. The host builds the connection from the keys declared in `plugin.json`, so a value saved under the old key `account_name` is no longer part of it, and the status check reads `account_id` only. An operator who saved the account id under the old key enters it once more under Account ID.
 
 ## [1.0.1] - 2026-11-12
 

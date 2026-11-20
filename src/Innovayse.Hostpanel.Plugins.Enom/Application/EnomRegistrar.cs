@@ -1,5 +1,6 @@
 using Hostpanel.Sdk.Base;
 using Hostpanel.Sdk.Plugins.Enums;
+using Hostpanel.Sdk.Plugins.Lifecycle;
 using Hostpanel.Sdk.Plugins.Provisioning;
 using Hostpanel.Sdk.Plugins.Registrar;
 using Hostpanel.Sdk.Plugins.Results;
@@ -14,9 +15,11 @@ namespace Innovayse.Hostpanel.Plugins.Enom.Application;
 /// switches, manages the DNS records and the e-mail forwarding Enom hosts, and reads the price list of the account. It
 /// does not read the authorization code, because Enom mails it instead of revealing it, so that answers not supported.
 /// One plugin serves one Enom reseller account, which arrives in every call, so the plugin keeps no state between
-/// calls.
+/// calls. It implements <see cref="IPluginStatus"/>, so the Integrations page shows the result of the connection test
+/// for the saved settings, and says so when they point at the test environment.
 /// </summary>
-public sealed class EnomRegistrar : RegistrarProviderBase, IRegistrarOperationsPlugin, IRegistrarEmailForwardingPlugin
+public sealed class EnomRegistrar
+    : RegistrarProviderBase, IRegistrarOperationsPlugin, IRegistrarEmailForwardingPlugin, IPluginStatus
 {
     /// <summary>The plugin id as declared in plugin.json.</summary>
     public const string PluginId = "enom";
@@ -239,6 +242,26 @@ public sealed class EnomRegistrar : RegistrarProviderBase, IRegistrarOperationsP
         CancellationToken ct)
     {
         return _domains.TestConnectionAsync(context, ct);
+    }
+
+    /// <inheritdoc/>
+    /// <remarks>
+    /// Reads the saved settings (the status check has no connection to take them from) and runs the connection test with
+    /// them. The detail never carries the account id, the token or a word Enom wrote.
+    /// </remarks>
+    public async Task<PluginStatusReport> GetStatusAsync(CancellationToken ct)
+    {
+        var testMode = bool.TryParse(GetConfig(EnomConfigKeys.TestMode), out var saved)
+            ? saved
+            : EnomConfigKeys.TestModeDefault;
+        var connection = new RegistrarConnection(
+            GetConfig(EnomConfigKeys.AccountId),
+            GetConfig(EnomConfigKeys.ApiKey),
+            null,
+            null,
+            testMode);
+        var test = await TestConnectionAsync(new RegistrarTestConnectionContext(connection), ct);
+        return EnomStatusReports.From(test, testMode);
     }
 
     /// <inheritdoc/>

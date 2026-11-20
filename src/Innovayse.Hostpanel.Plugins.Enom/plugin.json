@@ -2,9 +2,9 @@
   "manifestVersion": 2,
   "id": "enom",
   "name": "Enom",
-  "version": "1.0.1",
+  "version": "1.1.0",
   "author": "Innovayse",
-  "description": "Register, transfer and renew domains through your Enom reseller account, and manage their nameservers, contacts, DNS records and e-mail forwarding.",
+  "description": "Register, transfer and renew domains through your Enom reseller account, and manage their nameservers, contacts, DNS records and e-mail forwarding. Enom rewrites a DNS zone as a whole, so a record change made at the same moment elsewhere can be lost.",
   "type": "Registrar",
   "category": "Domain Registrars",
   "color": "#021647",
@@ -54,7 +54,7 @@
       "setting.apiKey": "API token",
       "setting.apiKey.help": "The API token of the same account. Enom must also allow the address of this panel in the account's list of allowed IP addresses.",
       "setting.testMode": "Test mode",
-      "setting.testMode.help": "Sends every call to Enom's test environment, where nothing is really registered. Switch it off only with the credentials of your live account."
+      "setting.testMode.help": "Sends every call to Enom's test environment, where nothing is really registered. Test mode stays on until you switch it off, so switch it off with the credentials of your live account before you sell domains."
     },
     "ru": {
       "setting.accountId": "Идентификатор аккаунта",
@@ -62,7 +62,7 @@
       "setting.apiKey": "API-токен",
       "setting.apiKey.help": "API-токен того же аккаунта. В аккаунте Enom также должен быть разрешён IP-адрес этой панели.",
       "setting.testMode": "Тестовый режим",
-      "setting.testMode.help": "Все вызовы идут в тестовую среду Enom, где ничего не регистрируется по-настоящему. Выключайте только с данными боевого аккаунта."
+      "setting.testMode.help": "Все вызовы идут в тестовую среду Enom, где ничего не регистрируется по-настоящему. Тестовый режим остаётся включённым, пока вы его не выключите, поэтому выключите его с данными боевого аккаунта до начала продаж доменов."
     },
     "hy": {
       "setting.accountId": "Հաշվի նույնացուցիչ",
@@ -70,7 +70,7 @@
       "setting.apiKey": "API թոքեն",
       "setting.apiKey.help": "Նույն հաշվի API թոքենը։ Enom-ի հաշվում պետք է թույլատրված լինի նաև այս վահանակի IP հասցեն։",
       "setting.testMode": "Փորձնական ռեժիմ",
-      "setting.testMode.help": "Բոլոր հարցումները գնում են Enom-ի փորձնական միջավայր, որտեղ ոչինչ իրականում չի գրանցվում։ Անջատեք միայն իրական հաշվի տվյալներով։"
+      "setting.testMode.help": "Բոլոր հարցումները գնում են Enom-ի փորձնական միջավայր, որտեղ ոչինչ իրականում չի գրանցվում։ Փորձնական ռեժիմը մնում է միացված, քանի դեռ չեք անջատել այն, ուստի դոմեններ վաճառելուց առաջ անջատեք այն իրական հաշվի տվյալներով։"
     }
   }
 }

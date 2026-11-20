@@ -10,17 +10,17 @@ is the `Hostpanel.Sdk` NuGet package, pinned to one released version in
 ## Layout
 
 ```
-src/Innovayse.Hostpanel.Plugins.<Name>/
+src/Innovayse.Hostpanel.Plugins.Enom/
   plugin.json                  the manifest the host reads
   Domain/                      pure rules and value types: names, dates, phone numbers, failure classification, the typed exception
     Enums/                     the enums, with explicit values where they are stored or sent
-  Application/                 the entry point (<Name>Registrar), the operations it delegates to and the helpers they share
-    Interfaces/                ports: the calls the plugin makes to the vendor, one I<Name><Area>Api per area
+  Application/                 the entry point (EnomRegistrar), the operations it delegates to and the helpers they share
+    Interfaces/                ports: the calls the plugin makes to the vendor, one IEnom<Area>Api per area
     Enums/                     the enums of this layer
   Infrastructure/              everything that touches the outside world
     Configuration/             the vendor's endpoints and the names of its parameters and elements
     (files)                    the transport, the XML reader, one client per area implementing a port; the vendor's wire shapes are read there and mapped to Domain types before they leave
-tests/Innovayse.Hostpanel.Plugins.<Name>.Tests/   mirrors src/, plus Architecture/ and Support/
+tests/Innovayse.Hostpanel.Plugins.Enom.Tests/   mirrors src/, plus Architecture/ and Support/
 ```
 
 Dependencies point inward only: Infrastructure may use Application and Domain, Application may
@@ -33,7 +33,7 @@ compose itself. `Architecture/LayerDependencyTests` enforces this.
 - `id` is the plugin id: lower case, digits and single hyphens, never changed after release.
 - `author` is `Innovayse`. `type` is `Registrar`. `sdkVersion` matches the SDK the plugin builds against.
 - `entryPoint` is the full name of the registrar class,
-  `Innovayse.Hostpanel.Plugins.<Name>.Application.<Name>Registrar`, and must be updated if the class moves.
+  `Innovayse.Hostpanel.Plugins.Enom.Application.EnomRegistrar`, and must be updated if the class moves.
 - `capabilities` lists `registrarOperations` and one entry for each optional interface the class implements, no more and no fewer; `PluginManifestTests` compares the list with the class.
 - The connection (account id, API token, test mode) arrives with every call as the SDK's `RegistrarConnection`, built by the host from the settings declared here; the plugin keeps no state between calls.
 - `settings` declares every setting the code reads. A secret setting has `"type": "secret"`; the host

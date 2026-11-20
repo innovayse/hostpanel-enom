@@ -11,7 +11,7 @@ DNS records, e-mail forwarding, WHOIS privacy and the price list. It is an exter
 that references only the published `Hostpanel.Sdk` package.
 
 - Plugin id: `enom`, type `Registrar`, manifest version 2.
-- SDK: `Hostpanel.Sdk` **3.7.0**, pinned in `Directory.Packages.props`.
+- SDK: `Hostpanel.Sdk` **3.10.0**, pinned in `Directory.Packages.props`.
 - Target: `net8.0`.
 - License: proprietary, all rights reserved by Innovayse (see `LICENSE`).
 
@@ -39,8 +39,9 @@ answers a success.
 | E-mail forwarding | `GetForwarding`, `Forwarding`, `EnableServices`, `DisableServices` | Only for a domain on Enom's nameservers. Enom rewrites the list of rules at a time. |
 | Price list | `PE_GetDomainPricing` | What the account pays for a registration, a transfer in and a renewal of every top level domain, for the one year period, in US dollars. A product Enom does not sell is missing from the entry. |
 | Connection test | `GetBalance` | Answers instead of throwing; reports the number of domains. |
+| Status | `GetBalance` | The optional `IPluginStatus`: the connection test run with the saved settings, shown on the Integrations page. Healthy for a live account that works, degraded while test mode is on (nothing is really registered), unavailable when the settings are missing, refused or Enom cannot be reached. |
 
-Optional interface implemented: `IRegistrarEmailForwardingPlugin`, with the matching capability in `plugin.json`.
+Optional interfaces implemented: `IRegistrarEmailForwardingPlugin`, with the matching capability in `plugin.json`, and `IPluginStatus`, which has no capability entry.
 
 Optional interfaces not implemented, so the host answers not supported:
 
@@ -60,7 +61,7 @@ Known limits:
 - Privacy that Enom refuses after a registration went through makes the registration call throw; the retry answers already
   applied without buying anything, and privacy is then switched on with the privacy operation.
 - Enom rewrites a DNS zone as a whole. The plugin reads the zone and writes it back with the one change, so a change made to
-  the same zone by someone else between the two calls is overwritten.
+  the same zone by someone else between the two calls is overwritten. Enom has no command that changes one record, so there is no safer route; the manifest description tells the admin.
 - The TTL of a DNS record cannot be set or read through Enom's host record commands. Records are reported with a TTL of zero,
   which means that Enom did not say, not a cache time of zero seconds, and the plugin never sends a TTL to Enom, so a TTL
   the host asks for is not applied and a TTL of zero in a record the host sends back changes nothing.
@@ -75,7 +76,7 @@ Configured on the Integrations page after installing the plugin. The host builds
 |---|---|---|---|
 | `account_id` | text | yes | The login id of the Enom reseller account. |
 | `api_key` | secret | yes | The API token of the same account. Stored encrypted by the host and never logged. |
-| `test_mode` | switch, on by default | no | Sends every call to Enom's test environment (`resellertest.enom.com`). Switch it off only with live credentials. |
+| `test_mode` | switch, on by default | no | Sends every call to Enom's test environment (`resellertest.enom.com`), where nothing is really registered. It stays on until you switch it off, so switch it off with live credentials before you sell domains; the status on the Integrations page shows a warning while it is on. |
 
 The address of the API is never a setting. The credentials travel in every request, so the plugin sends them only to
 `reseller.enom.com` or `resellertest.enom.com`, chosen by the test mode. Enom also requires the address of the panel in the
@@ -111,7 +112,7 @@ account's list of allowed IP addresses (for the test environment, in the test ac
 3. In Hostpanel open Settings, Plugin Manager, Install Plugin and upload the ZIP. Restart from the banner.
 4. Open Integrations, the Enom card, enter the account id and the API token, keep test mode on first, save and enable.
 
-The host must run Hostpanel.Sdk 3.7 or later.
+The host must run Hostpanel.Sdk 3.7 or later. The manifest declares `sdkVersion` `1.0`, the one value the host supports.
 
 ## Development
 
@@ -163,7 +164,7 @@ The package is signed with an Ed25519 key that belongs to Innovayse. The private
 One-time setup by the repository owner is the same as for every Innovayse plugin: the `release` environment with required
 reviewers, the secrets `PLUGIN_SIGNING_KEY`, `PLUGIN_SIGNING_KEY_ID` and `HOSTPANEL_PLUGINS_API_KEY`, the variables
 `HOSTPANEL_SIGNER_REF` and `HOSTPANEL_PLUGINS_API_URL`, and the plugin id `enom` registered under the official publisher.
-The pipeline cannot run until `Hostpanel.Sdk` 3.7.0 is on nuget.org.
+The pipeline cannot run until `Hostpanel.Sdk` 3.10.0 is on nuget.org.
 
 ## Assumptions to verify in the test environment
 

@@ -23,7 +23,8 @@ public sealed class PluginManifestTests
     private const string AccessibleAdditions = " role=\"img\"><title>Enom</title>";
 
     /// <summary>The settings the host turns into the registrar connection of every call.</summary>
-    private static readonly string[] ConnectionSettings = ["account_id", "api_key", "test_mode"];
+    private static readonly string[] ConnectionSettings =
+        [EnomConfigKeys.AccountId, EnomConfigKeys.ApiKey, EnomConfigKeys.TestMode];
 
     /// <summary>
     /// Reads the manifest the way the SDK types describe it: camelCase names, enum names in any case.
@@ -39,6 +40,16 @@ public sealed class PluginManifestTests
     {
         return JsonSerializer.Deserialize<PluginManifest>(RepositoryFiles.ShippedManifestText(), Options)
             ?? throw new InvalidOperationException("The manifest is empty.");
+    }
+
+    /// <summary>Reads the help text of a setting in one language.</summary>
+    /// <param name="manifest">The manifest.</param>
+    /// <param name="language">The language key.</param>
+    /// <param name="setting">The setting.</param>
+    /// <returns>The help text.</returns>
+    private static string Help(PluginManifest manifest, string language, PluginSetting setting)
+    {
+        return manifest.Locales[language][setting.Description!];
     }
 
     /// <summary>The manifest declares version 2, a registrar plugin, and the plugin id.</summary>
@@ -81,7 +92,8 @@ public sealed class PluginManifestTests
     }
 
     /// <summary>
-    /// The plugin compiles against the SDK that has the registrar contract and the plugin HTTP helper, 3.7 or later.
+    /// The plugin compiles against the SDK that has the registrar contract and the plugin HTTP helper, 3.10 or later,
+    /// the release it is pinned to.
     /// </summary>
     [Fact]
     public void Plugin_IsBuiltAgainstTheRegistrarSdk()
@@ -89,7 +101,7 @@ public sealed class PluginManifestTests
         var sdk = typeof(EnomRegistrar).Assembly.GetReferencedAssemblies().Single(name => name.Name == "Hostpanel.Sdk");
 
         Assert.NotNull(sdk.Version);
-        Assert.True(sdk.Version >= new Version(3, 7, 0, 0));
+        Assert.True(sdk.Version >= new Version(3, 10, 0, 0));
     }
 
     /// <summary>The manifest version equals the assembly version, so a release cannot ship a stale manifest.</summary>
@@ -120,6 +132,29 @@ public sealed class PluginManifestTests
         Assert.True(settings["api_key"].Required);
         Assert.Equal(PluginSettingType.Boolean, settings["test_mode"].Type);
         Assert.Equal("true", settings["test_mode"].Default);
+    }
+
+    /// <summary>
+    /// The test mode switch is on until the admin turns it off, so every language says in its help that nothing is
+    /// really registered while it is on, and the code reads the same default the manifest declares.
+    /// </summary>
+    [Fact]
+    public void Manifest_TestModeHelpWarnsThatNothingIsRegisteredWhileItIsOn()
+    {
+        var manifest = Load();
+        var setting = manifest.GetSettings().Single(s => s.Key == EnomConfigKeys.TestMode);
+
+        Assert.Equal(EnomConfigKeys.TestModeDefault.ToString().ToLowerInvariant(), setting.Default);
+        Assert.Contains("nothing is really registered", Help(manifest, "en", setting), StringComparison.Ordinal);
+        Assert.Contains("ничего не регистрируется", Help(manifest, "ru", setting), StringComparison.Ordinal);
+        Assert.Contains("ոչինչ իրականում չի գրանցվում", Help(manifest, "hy", setting), StringComparison.Ordinal);
+    }
+
+    /// <summary>The description tells an admin that a zone is rewritten as a whole, so a change can be lost.</summary>
+    [Fact]
+    public void Manifest_DescriptionWarnsAboutTheWholeZoneRewrite()
+    {
+        Assert.Contains("rewrites a DNS zone as a whole", Load().Description, StringComparison.Ordinal);
     }
 
     /// <summary>English, Russian and Armenian define the same keys, none of them empty.</summary>
