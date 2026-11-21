@@ -2,7 +2,7 @@
   "manifestVersion": 2,
   "id": "enom",
   "name": "Enom",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "author": "Innovayse",
   "description": "Register, transfer and renew domains through your Enom reseller account, and manage their nameservers, contacts, DNS records and e-mail forwarding. Enom rewrites a DNS zone as a whole, so a record change made at the same moment elsewhere can be lost.",
   "type": "Registrar",
@@ -26,6 +26,7 @@
   "settings": [
     {
       "key": "account_id",
+      "connectionRole": "accountName",
       "label": "setting.accountId",
       "type": "text",
       "required": true,
@@ -33,6 +34,7 @@
     },
     {
       "key": "api_key",
+      "connectionRole": "apiKey",
       "label": "setting.apiKey",
       "type": "secret",
       "required": true,
@@ -40,6 +42,7 @@
     },
     {
       "key": "test_mode",
+      "connectionRole": "testMode",
       "label": "setting.testMode",
       "type": "boolean",
       "required": false,

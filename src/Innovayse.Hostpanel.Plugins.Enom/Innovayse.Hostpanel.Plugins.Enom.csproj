@@ -2,7 +2,7 @@
   <PropertyGroup>
     <AssemblyName>Innovayse.Hostpanel.Plugins.Enom</AssemblyName>
     <RootNamespace>Innovayse.Hostpanel.Plugins.Enom</RootNamespace>
-    <Version>1.1.0</Version>
+    <Version>1.2.0</Version>
     <Description>Enom registrar plugin for Hostpanel: availability, registration, transfer, renewal, nameservers, contacts, DNS records, e-mail forwarding, the price list and domain switches.</Description>
   </PropertyGroup>
 
