@@ -55,7 +55,10 @@ internal sealed class EnomDomainOperations
         var answer = await _domains.CheckAsync(account, name, ct);
         return answer.Succeeded(out var availability, out var failure)
             ? ValueResult<RegistrarAvailability, RegistrarRefusalReason>.Done(
-                new RegistrarAvailability(availability.Status == EnomNameStatus.Available))
+                new RegistrarAvailability(availability.Status == EnomNameStatus.Available)
+                {
+                    Reason = ReasonOf(availability.Status),
+                })
             : EnomResults.Failure<RegistrarAvailability>(failure);
     }
 
@@ -110,7 +113,8 @@ internal sealed class EnomDomainOperations
             return Refused(RegistrarRefusalReason.NameserverInvalid);
         }
 
-        if (!EnomContactMapper.TryToEnom(context.Contact, out var registrant))
+        if (!EnomContactMapper.TryToEnom(context.Contact, out var registrant)
+            || !EnomContactMapper.TryToEnom(context.RoleContacts, registrant, out var roles))
         {
             return Refused(RegistrarRefusalReason.ContactInvalid);
         }
@@ -138,7 +142,25 @@ internal sealed class EnomDomainOperations
             return Refused(RegistrarRefusalReason.Other);
         }
 
-        var purchase = new EnomPurchase(name, context.Years, context.AutoRenew, nameservers, registrant);
+        var (attributes, attributesRefusal) = await EnomExtendedAttributeChecks.ResolveAsync(
+            _domains,
+            account,
+            name,
+            context.ExtendedAttributes,
+            ct);
+        if (attributesRefusal is not null)
+        {
+            return attributesRefusal;
+        }
+
+        var purchase = new EnomPurchase(
+            name,
+            context.Years,
+            context.AutoRenew,
+            nameservers,
+            registrant,
+            roles,
+            attributes);
         var bought = await _domains.PurchaseAsync(account, purchase, ct);
         if (!bought.Succeeded(out var order, out var purchaseFailure))
         {
@@ -272,6 +294,17 @@ internal sealed class EnomDomainOperations
             // The test exists to say whether Enom can be reached, so not getting a usable answer is its answer.
             return PanelConnectionTestResult.Failed(PanelConnectionOutcome.Unreachable);
         }
+    }
+
+    /// <summary>Tells why a name cannot be registered, where Enom's check says it.</summary>
+    /// <param name="status">What the check found.</param>
+    /// <returns>
+    /// The reason for a registered name; <see langword="null"/> otherwise, because a premium name and a name in an
+    /// early access period are not told apart by the check.
+    /// </returns>
+    private static RegistrarAvailabilityReason? ReasonOf(EnomNameStatus status)
+    {
+        return status == EnomNameStatus.Registered ? RegistrarAvailabilityReason.Registered : null;
     }
 
     /// <summary>

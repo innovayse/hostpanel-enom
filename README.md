@@ -23,9 +23,11 @@ answers a success.
 
 | Host operation | Enom command | Notes |
 |---|---|---|
-| Check availability | `Check` (version 2) | A premium name or a name in an early access period is not available, because the plugin sells at the ordinary price only. |
-| Register | `GetDomainInfo`, `GetRegistrationStatus`, `Check`, `Purchase` | The account is read before the input is judged: a domain it already holds, or a registration Enom still processes (then the order needs polling), is already applied with the same reference whatever years or contact the host now sends, and is not bought again. A repeat never buys privacy. Never queued (`AllowQueuing=0`), locked, nameservers as sent or Enom's own. Privacy, when asked for, is bought for the registered domain right after the first purchase; if Enom refuses it the call throws with the kind of the refusal, and a retry finds the domain, so privacy is then switched on with the privacy operation. |
-| Transfer in | `GetDomainInfo`, `TP_GetOrdersByDomain`, `TP_CreateOrder` (auto verification) | The account is read before the input is judged: an order under way or complete, or the domain already held, is already applied whatever code or contact the host now sends. The order answers that it needs polling. |
+| Check availability | `Check` (version 2) | A registered name carries the reason registered. A premium name or a name in an early access period is not available, because the plugin sells at the ordinary price only. |
+| Register | `GetDomainInfo`, `GetRegistrationStatus`, `Check`, `GetExtAttributes`, `Purchase` | The account is read before the input is judged: a domain it already holds, or a registration Enom still processes (then the order needs polling), is already applied with the same reference whatever years or contact the host now sends, and is not bought again. A repeat never buys privacy. Never queued (`AllowQueuing=0`), locked, nameservers as sent or Enom's own. Privacy, when asked for, is bought for the registered domain right after the first purchase; if Enom refuses it the call throws with the kind of the refusal, and a retry finds the domain, so privacy is then switched on with the privacy operation. |
+| Transfer in | `GetDomainInfo`, `TP_GetOrdersByDomain`, `GetExtAttributes`, `TP_CreateOrder` (auto verification) | The account is read before the input is judged: an order under way or complete, or the domain already held, is already applied whatever code or contact the host now sends. The order answers that it needs polling. The order has no field for the years or the consent of the host, so neither is sent. |
+| Extended attributes | `GetExtAttributes`, then `Purchase` or `TP_CreateOrder` | The fields Enom lists for the top level domain are read first. The attributes are read only when the host gave some; an order without any is sent as it always was. The values the host gave go in as parameters named by the attribute as Enom lists it, whatever case the host wrote. Two host names that match the same attribute, a missing required attribute, an attribute Enom does not list and a value outside the options are refused as an invalid contact before anything is bought, so an order the plugin cannot complete correctly is never placed. |
+| Role contacts | `Purchase`, `TP_CreateOrder` | The technical, administrative and billing (`AuxBilling`) contacts the host gave are sent beside the registrant, and a role without a contact is sent as the registrant, as the host's contract says. A contact change with role contacts is refused, see the limits. |
 | Check a pending order | `GetDomainInfo`, `TP_GetOrdersByDomain` | Active once the account holds the domain; a failed or cancelled order is a refusal, not an endless poll. |
 | Cancel a transfer | `TP_GetOrdersByDomain`, `TP_CancelOrder` | The latest order decides: already off is already applied, complete is refused. |
 | Prepare an outgoing transfer | `GetRegLock`, `SetRegLock`, `SynchAuthInfo` | Unlocks the domain and has Enom mail a new authorization code to the registrant, on every call. Enom has no command that tells whether a code was mailed or which is valid, so a repeat mails another and the earlier code stops working; only the latest mail counts. |
@@ -49,6 +51,15 @@ Optional interfaces not implemented, so the host answers not supported:
   naming other nameservers, which the nameserver operation does, so an off switch would be half true.
 - `IRegistrarWhoisPlugin`: Enom's `GetWhoisContact` is documented for domains of the calling account only, and the contract
   asks for a lookup of any name.
+- `IRegistrarBalancePlugin`: the reference of `GetBalance` shows `Balance` and `AvailableBalance` as formatted text and names no
+  currency, and the contract needs an ISO currency code.
+- `IRegistrarRestorePlugin`: `Extend_RGP` is documented, but not the registration status word of a domain in redemption, which
+  the plugin needs to make a repeat safe, so a restore is not offered yet.
+- `IRegistrarChildNameserversPlugin`: `RegisterNameServer`, `UpdateNameServer` and `DeleteNameServer` are documented, but
+  `CheckNSStatus` lists the addresses of a host only as "details that vary", so a repeat cannot be told from a first call.
+- `IRegistrarDomainListPlugin`: `GetDomains` is documented with `Start` and `Display`, but the reference shows no sample answer
+  that is not illustrative, so the layout of the list is not frozen yet.
+- `IRegistrarDnssecPlugin` and `IRegistrarSuggestionsPlugin`: not implemented yet.
 
 Known limits:
 
@@ -56,6 +67,8 @@ Known limits:
   read. Transfer first, then switch privacy on after the transfer completes.
 - A contact with an organization is refused as an invalid contact before Enom is asked: Enom requires a job title with an
   organization, and the host's contact has none.
+- A contact change that carries role contacts or extended attributes is refused as an invalid contact. Enom's contacts command takes one contact type a call, its reference does not list the fields of the held technical, administrative and billing contacts, and the plugin must not apply a change in part.
+- A conditional extended attribute (marked 2 by Enom, required only for some values of another attribute) is not enforced as required; Enom refuses an order that lacks it.
 - The authorization code of an outgoing transfer is mailed by Enom and never revealed; every call of the preparation mails a
   new one and invalidates the earlier code.
 - Privacy that Enom refuses after a registration went through makes the registration call throw; the retry answers already
@@ -191,6 +204,8 @@ shows sample answers only for success, so these are the parts to confirm with a 
 - A new privacy subscription is switched on by `PurchaseServices` without a further `EnableServices`.
 - Enom's host records accept the types A, AAAA, CNAME, MX and TXT written through `SetHosts`, and keep URL, FRAME and MXE
   records the plugin writes back untouched.
+- `GetExtAttributes` answers `Attributes` with one `Attribute` for each field, each with `Name`, `Required` (1 required, 0 optional, 2 conditional) and `Options` with `Option` and `Value`, and `Purchase` and `TP_CreateOrder` take the value as a plain parameter named by `Name`, as the reference says for a purchase that skips the cart.
+- `Tech`, `Admin` and `AuxBilling` replace `Registrant` in the contact parameter names of `Purchase` and `TP_CreateOrder` (`TechFirstName`, `AdminEmailAddress`); the plugin sends all three roles, so none is left to an Enom default.
 - The API token is the `pw` parameter, and the account's IP allow list contains the panel's address.
 - `interface.asp` takes a POST with a form body, the credentials and the other parameters included. Enom's reference
   writes the query string form only; the plugin sends the form because a query string ends up in logs of the host's HTTP

@@ -48,7 +48,7 @@ internal sealed class EnomContactClient : IEnomContactApi
     {
         var query = EnomQueries.For(name)
             .Add(EnomParameters.ContactType, EnomParameters.RegistrantContactType)
-            .AddRegistrant(registrant);
+            .AddContact(EnomParameters.RegistrantPrefix, registrant);
         var envelope = await _transport.SendAsync(account, EnomCommand.Contacts, query, ct);
         return envelope.Failure is { } kind ? EnomAnswer.Failed(kind) : EnomAnswer.Ok();
     }

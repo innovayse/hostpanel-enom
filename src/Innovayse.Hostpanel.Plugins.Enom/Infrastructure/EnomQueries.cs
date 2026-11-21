@@ -15,13 +15,15 @@ internal static class EnomQueries
         return new EnomQuery().Add(EnomParameters.Sld, name.Sld).Add(EnomParameters.Tld, name.Tld);
     }
 
-    /// <summary>Adds the registrant contact fields.</summary>
+    /// <summary>Adds the fields of one contact, written behind the prefix of its role.</summary>
     /// <param name="query">The query to add to.</param>
+    /// <param name="prefix">
+    /// The prefix of the role: registrant, technical, administrative or auxiliary billing.
+    /// </param>
     /// <param name="contact">The contact.</param>
     /// <returns>The query.</returns>
-    public static EnomQuery AddRegistrant(this EnomQuery query, EnomContactDetails contact)
+    public static EnomQuery AddContact(this EnomQuery query, string prefix, EnomContactDetails contact)
     {
-        var prefix = EnomParameters.RegistrantPrefix;
         return query
             .Add(prefix + EnomContactFields.FirstName, contact.FirstName)
             .Add(prefix + EnomContactFields.LastName, contact.LastName)
@@ -34,6 +36,35 @@ internal static class EnomQueries
             .Add(prefix + EnomContactFields.Country, contact.Country)
             .Add(prefix + EnomContactFields.EmailAddress, contact.Email)
             .Add(prefix + EnomContactFields.Phone, contact.Phone);
+    }
+
+    /// <summary>Adds the contacts of the technical, administrative and auxiliary billing roles.</summary>
+    /// <param name="query">The query to add to.</param>
+    /// <param name="roles">The contacts besides the registrant.</param>
+    /// <returns>The query.</returns>
+    public static EnomQuery AddRoles(this EnomQuery query, EnomRoleContacts roles)
+    {
+        return query
+            .AddContact(EnomParameters.TechPrefix, roles.Tech)
+            .AddContact(EnomParameters.AdminPrefix, roles.Admin)
+            .AddContact(EnomParameters.AuxBillingPrefix, roles.AuxBilling);
+    }
+
+    /// <summary>
+    /// Adds the extended attributes of a top level domain, each as a parameter named by the attribute, which is how
+    /// Enom's reference says a purchase takes them.
+    /// </summary>
+    /// <param name="query">The query to add to.</param>
+    /// <param name="attributes">The attributes by the name Enom lists them with.</param>
+    /// <returns>The query.</returns>
+    public static EnomQuery AddExtendedAttributes(this EnomQuery query, IReadOnlyDictionary<string, string> attributes)
+    {
+        foreach (var pair in attributes)
+        {
+            query.Add(pair.Key, pair.Value);
+        }
+
+        return query;
     }
 
     /// <summary>Builds the name of a numbered parameter, such as <c>NS1</c>.</summary>

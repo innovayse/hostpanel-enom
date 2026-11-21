@@ -4,6 +4,20 @@ All notable changes to this plugin are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the plugin follows
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.3.0] - 2026-11-21
+
+### Added
+
+- Extended attributes. A registration or a transfer in with extended attributes now reads the fields Enom lists for the top level domain (`GetExtAttributes`; an order without attributes does not ask) and sends the values the host gave as parameters named by the attribute as Enom lists it, so domains such as `.us` and `.ca` can be ordered. An order that leaves out a required attribute, names one Enom does not list, names one twice in different case or gives a value outside the options is refused as an invalid contact before anything is bought. The values never reach a log line.
+- Role contacts. A registration or a transfer in sends the technical, administrative and billing contacts the host gave (Enom's `Tech`, `Admin` and `AuxBilling`), and sends the registrant in a role the host gave none for, as the host's contract says. A role contact Enom cannot take is refused before anything is bought.
+- A name that is already registered is now reported with the reason registered.
+
+### Changed
+
+- A contact change that carries role contacts or extended attributes is refused as an invalid contact instead of being applied in part: the plugin sends one contact type a call and cannot read the held role contacts back to find a repeat.
+- A transfer in does not send the years or the consent of the host, because Enom's transfer order has no field for them. A test pins it.
+- `minHostVersion` is now 0.8.0, the first host that sends extended attributes and role contacts.
+
 ## [1.2.0] - 2026-11-21
 
 ### Changed

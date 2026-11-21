@@ -70,14 +70,28 @@ internal sealed class EnomTransferOperations
             return Refused(RegistrarRefusalReason.Other);
         }
 
-        if (!EnomContactMapper.TryToEnom(context.Contact, out var registrant))
+        if (!EnomContactMapper.TryToEnom(context.Contact, out var registrant)
+            || !EnomContactMapper.TryToEnom(context.RoleContacts, registrant, out var roles))
         {
             return Refused(RegistrarRefusalReason.ContactInvalid);
         }
 
+        var (attributes, attributesRefusal) = await EnomExtendedAttributeChecks.ResolveAsync(
+            _domains,
+            account,
+            name,
+            context.ExtendedAttributes,
+            ct);
+        if (attributesRefusal is not null)
+        {
+            return attributesRefusal;
+        }
+
+        // The transfer order has no field for the years or for the end user's consent, so the years and the agreement
+        // of the host are not sent: Enom renews a transferred domain by its own rule.
         var created = await _transfers.CreateAsync(
             account,
-            new EnomTransferPurchase(name, context.EppCode.Trim(), registrant),
+            new EnomTransferPurchase(name, context.EppCode.Trim(), registrant, roles, attributes),
             ct);
         return created.Succeeded(out var createFailure)
             ? ValueResult<RegistrarOrder, RegistrarRefusalReason>.Done(new RegistrarOrder(name.Full, null, true))

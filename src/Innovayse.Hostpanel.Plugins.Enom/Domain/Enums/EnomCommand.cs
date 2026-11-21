@@ -84,4 +84,7 @@ internal enum EnomCommand
 
     /// <summary>Reads the prices the account pays for every top level domain.</summary>
     PeGetDomainPricing = 27,
+
+    /// <summary>Reads the extra fields the registry of a top level domain requires with a registration.</summary>
+    GetExtAttributes = 28,
 }

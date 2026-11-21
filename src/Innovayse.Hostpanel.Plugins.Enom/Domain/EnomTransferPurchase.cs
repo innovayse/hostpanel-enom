@@ -10,10 +10,17 @@ namespace Innovayse.Hostpanel.Plugins.Enom.Domain;
 /// <param name="Name">The domain name.</param>
 /// <param name="AuthorizationCode">The authorization (EPP) code from the current registrar. Secret.</param>
 /// <param name="Registrant">The registrant contact.</param>
+/// <param name="Roles">The contacts besides the registrant that the host sent.</param>
+/// <param name="ExtendedAttributes">
+/// The extra fields the registry of the top level domain requires, by name; already checked against what Enom lists.
+/// They can be personal data, so the generated <c>ToString</c> leaves them out.
+/// </param>
 internal sealed record EnomTransferPurchase(
     EnomDomainName Name,
     string AuthorizationCode,
-    EnomContactDetails Registrant)
+    EnomContactDetails Registrant,
+    EnomRoleContacts Roles,
+    IReadOnlyDictionary<string, string> ExtendedAttributes)
 {
     /// <summary>Prints the record without the code, so the generated <c>ToString</c> never reveals it.</summary>
     /// <param name="builder">The builder the generated <c>ToString</c> is assembling.</param>

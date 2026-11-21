@@ -74,6 +74,19 @@ internal interface IEnomDomainApi
         int years,
         CancellationToken ct);
 
+    /// <summary>Reads the extra fields the registry of the top level domain of a name requires.</summary>
+    /// <param name="account">The reseller account.</param>
+    /// <param name="name">The domain name, of which only the top level domain counts.</param>
+    /// <param name="ct">Cancellation token.</param>
+    /// <returns>The attributes; an empty list for a top level domain that needs none.</returns>
+    /// <exception cref="EnomApiException">
+    /// Enom could not be reached or answered something the plugin cannot act on.
+    /// </exception>
+    Task<EnomAnswer<IReadOnlyList<EnomExtendedAttribute>>> GetExtendedAttributesAsync(
+        EnomAccount account,
+        EnomDomainName name,
+        CancellationToken ct);
+
     /// <summary>Reads the registrar lock of a domain.</summary>
     /// <param name="account">The reseller account.</param>
     /// <param name="name">The domain name.</param>

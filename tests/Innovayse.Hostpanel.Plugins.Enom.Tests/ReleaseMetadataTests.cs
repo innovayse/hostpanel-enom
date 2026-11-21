@@ -83,6 +83,18 @@ public sealed class ReleaseMetadataTests
     }
 
     /// <summary>
+    /// The plugin reads the extended attributes and the role contacts of the 3.11 contract, so the host range starts at
+    /// the first host that sends them.
+    /// </summary>
+    [Fact]
+    public void Manifest_RequiresAHostThatSendsTheSdk311Members()
+    {
+        using var manifest = RepositoryFiles.ReadManifest();
+
+        Assert.Equal("0.8.0", Text(manifest, "minHostVersion"));
+    }
+
+    /// <summary>
     /// The manifest states its permissions: the list is present and holds only names the marketplace knows.
     /// </summary>
     [Fact]
