@@ -11,7 +11,7 @@ DNS records, e-mail forwarding, WHOIS privacy and the price list. It is an exter
 that references only the published `Hostpanel.Sdk` package.
 
 - Plugin id: `enom`, type `Registrar`, manifest version 2.
-- SDK: `Hostpanel.Sdk` **3.10.0**, pinned in `Directory.Packages.props`.
+- SDK: `Hostpanel.Sdk` **3.11.0**, pinned in `Directory.Packages.props`.
 - Target: `net8.0`.
 - License: proprietary, all rights reserved by Innovayse (see `LICENSE`).
 
@@ -77,6 +77,13 @@ Configured on the Integrations page after installing the plugin. The host builds
 | `account_id` | text | yes | The login id of the Enom reseller account. |
 | `api_key` | secret | yes | The API token of the same account. Stored encrypted by the host and never logged. |
 | `test_mode` | switch, on by default | no | Sends every call to Enom's test environment (`resellertest.enom.com`), where nothing is really registered. It stays on until you switch it off, so switch it off with live credentials before you sell domains; the status on the Integrations page shows a warning while it is on. |
+
+The host builds the `RegistrarConnection` from the saved settings by the `connectionRole` each setting declares in
+`plugin.json` (SDK 3.11.0), whatever the setting is called:
+
+- `account_id` (role `accountName`) sets the connection member `AccountName`: the login id of the reseller account.
+- `api_key` (role `apiKey`) sets the connection member `ApiKey`: the API token of the same account. Stored encrypted.
+- `test_mode` (role `testMode`) sets the connection member `TestMode`: use the test environment.
 
 The address of the API is never a setting. The credentials travel in every request, so the plugin sends them only to
 `reseller.enom.com` or `resellertest.enom.com`, chosen by the test mode. Enom also requires the address of the panel in the
@@ -164,7 +171,7 @@ The package is signed with an Ed25519 key that belongs to Innovayse. The private
 One-time setup by the repository owner is the same as for every Innovayse plugin: the `release` environment with required
 reviewers, the secrets `PLUGIN_SIGNING_KEY`, `PLUGIN_SIGNING_KEY_ID` and `HOSTPANEL_PLUGINS_API_KEY`, the variables
 `HOSTPANEL_SIGNER_REF` and `HOSTPANEL_PLUGINS_API_URL`, and the plugin id `enom` registered under the official publisher.
-The pipeline cannot run until `Hostpanel.Sdk` 3.10.0 is on nuget.org.
+The pipeline cannot run until `Hostpanel.Sdk` 3.11.0 is on nuget.org.
 
 ## Assumptions to verify in the test environment
 

@@ -92,7 +92,7 @@ public sealed class PluginManifestTests
     }
 
     /// <summary>
-    /// The plugin compiles against the SDK that has the registrar contract and the plugin HTTP helper, 3.10 or later,
+    /// The plugin compiles against the SDK that has the registrar contract and the plugin HTTP helper, 3.11 or later,
     /// the release it is pinned to.
     /// </summary>
     [Fact]
@@ -101,7 +101,7 @@ public sealed class PluginManifestTests
         var sdk = typeof(EnomRegistrar).Assembly.GetReferencedAssemblies().Single(name => name.Name == "Hostpanel.Sdk");
 
         Assert.NotNull(sdk.Version);
-        Assert.True(sdk.Version >= new Version(3, 10, 0, 0));
+        Assert.True(sdk.Version >= new Version(3, 11, 0, 0));
     }
 
     /// <summary>The manifest version equals the assembly version, so a release cannot ship a stale manifest.</summary>
@@ -155,6 +155,21 @@ public sealed class PluginManifestTests
     public void Manifest_DescriptionWarnsAboutTheWholeZoneRewrite()
     {
         Assert.Contains("rewrites a DNS zone as a whole", Load().Description, StringComparison.Ordinal);
+    }
+
+    /// <summary>
+    /// The settings declare which member of the connection each one fills, so the host builds the connection from
+    /// them whatever they are called. The account id is the account name.
+    /// </summary>
+    [Fact]
+    public void Manifest_DeclaresTheConnectionRoleOfEverySetting()
+    {
+        var roles = Load().GetSettings().ToDictionary(setting => setting.Key, setting => setting.ConnectionRole);
+
+        Assert.Equal(RegistrarConnectionRole.AccountName, roles["account_id"]);
+        Assert.Equal(RegistrarConnectionRole.ApiKey, roles["api_key"]);
+        Assert.Equal(RegistrarConnectionRole.TestMode, roles["test_mode"]);
+        Assert.Equal(3, roles.Count);
     }
 
     /// <summary>English, Russian and Armenian define the same keys, none of them empty.</summary>
