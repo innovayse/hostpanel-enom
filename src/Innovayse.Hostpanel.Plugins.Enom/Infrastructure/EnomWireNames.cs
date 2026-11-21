@@ -60,6 +60,7 @@ internal static class EnomWireNames
             EnomCommand.SynchAuthInfo => "SynchAuthInfo",
             EnomCommand.GetRegistrationStatus => "GetRegistrationStatus",
             EnomCommand.PeGetDomainPricing => "PE_GetDomainPricing",
+            EnomCommand.GetExtAttributes => "GetExtAttributes",
             _ => throw new ArgumentOutOfRangeException(nameof(command), command, "Not an Enom command."),
         };
     }

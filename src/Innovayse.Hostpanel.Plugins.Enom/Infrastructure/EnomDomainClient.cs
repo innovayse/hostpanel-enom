@@ -8,6 +8,9 @@ namespace Innovayse.Hostpanel.Plugins.Enom.Infrastructure;
 /// <summary>Talks to Enom about a domain as a whole, and turns the answers into the plugin's own types.</summary>
 internal sealed class EnomDomainClient : IEnomDomainApi
 {
+    /// <summary>The value of the required element of an extended attribute that must always be given.</summary>
+    private const long RequiredAttribute = 1;
+
     /// <summary>Sends the commands.</summary>
     private readonly EnomTransport _transport;
 
@@ -103,7 +106,9 @@ internal sealed class EnomDomainClient : IEnomDomainApi
             .AddFlag(EnomParameters.AllowQueuing, false)
             .AddFlag(EnomParameters.UnlockRegistrar, false)
             .AddFlag(EnomParameters.RenewName, purchase.AutoRenew)
-            .AddRegistrant(purchase.Registrant);
+            .AddContact(EnomParameters.RegistrantPrefix, purchase.Registrant)
+            .AddRoles(purchase.Roles)
+            .AddExtendedAttributes(purchase.ExtendedAttributes);
         if (purchase.Nameservers.Count == 0)
         {
             query.Add(EnomParameters.UseDns, EnomParameters.DefaultDns);
@@ -154,6 +159,37 @@ internal sealed class EnomDomainClient : IEnomDomainApi
 
         return EnomAnswer<EnomExtension>.Ok(
             new EnomExtension(envelope.Body.Section(EnomElements.DomainInfo)?.Date(EnomElements.RegistryExpDate)));
+    }
+
+    /// <inheritdoc/>
+    public async Task<EnomAnswer<IReadOnlyList<EnomExtendedAttribute>>> GetExtendedAttributesAsync(
+        EnomAccount account,
+        EnomDomainName name,
+        CancellationToken ct)
+    {
+        var query = new EnomQuery().Add(EnomParameters.Tld, name.Tld);
+        var envelope = await _transport.SendAsync(account, EnomCommand.GetExtAttributes, query, ct);
+        if (envelope.Failure is { } kind)
+        {
+            return EnomAnswer<IReadOnlyList<EnomExtendedAttribute>>.Failed(kind);
+        }
+
+        var attributes = new List<EnomExtendedAttribute>();
+        if (envelope.Body.Section(EnomElements.Attributes) is { } section)
+        {
+            foreach (var attribute in section.Sections(EnomElements.Attribute))
+            {
+                var options = attribute.Section(EnomElements.AttributeOptions)?.Sections(EnomElements.AttributeOption)
+                    .Select(option => option.RequiredText(EnomElements.AttributeOptionValue))
+                    .ToList() ?? [];
+                attributes.Add(new EnomExtendedAttribute(
+                    attribute.RequiredText(EnomElements.AttributeName),
+                    attribute.Number(EnomElements.AttributeRequired) == RequiredAttribute,
+                    options));
+            }
+        }
+
+        return EnomAnswer<IReadOnlyList<EnomExtendedAttribute>>.Ok(attributes);
     }
 
     /// <inheritdoc/>

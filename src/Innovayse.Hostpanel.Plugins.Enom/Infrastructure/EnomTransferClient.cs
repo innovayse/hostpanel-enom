@@ -32,7 +32,9 @@ internal sealed class EnomTransferClient : IEnomTransferApi
             .Add(EnomParameters.FirstTld, transfer.Name.Tld)
             .Add(EnomParameters.FirstAuthInfo, transfer.AuthorizationCode)
             .AddFlag(EnomParameters.Lock, true)
-            .AddRegistrant(transfer.Registrant);
+            .AddContact(EnomParameters.RegistrantPrefix, transfer.Registrant)
+            .AddRoles(transfer.Roles)
+            .AddExtendedAttributes(transfer.ExtendedAttributes);
         var envelope = await _transport.SendAsync(account, EnomCommand.TpCreateOrder, query, ct);
         if (envelope.Failure is { } kind)
         {

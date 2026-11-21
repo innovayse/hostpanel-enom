@@ -336,4 +336,28 @@ public sealed class EnomRegisterTests
         Assert.False(Assert.IsType<RegistrarAvailability>(premium.Value).IsAvailable);
         Assert.False(Assert.IsType<RegistrarAvailability>(invalid.Value).IsAvailable);
     }
+
+    /// <summary>
+    /// A registered name is reported with the reason registered, and a name the check does not explain has no reason.
+    /// </summary>
+    [Fact]
+    public async Task CheckAvailability_ReportsTheReasonOfARegisteredName()
+    {
+        var harness = new EnomHarness();
+        harness.Server.TakenNames.Add("taken.com");
+
+        var free = await harness.Plugin.CheckAvailabilityAsync(
+            new RegistrarAvailabilityContext(harness.Connection, "free.com"),
+            CancellationToken.None);
+        var taken = await harness.Plugin.CheckAvailabilityAsync(
+            new RegistrarAvailabilityContext(harness.Connection, "taken.com"),
+            CancellationToken.None);
+        var premium = await harness.Plugin.CheckAvailabilityAsync(
+            new RegistrarAvailabilityContext(harness.Connection, "premium.com"),
+            CancellationToken.None);
+
+        Assert.Null(Assert.IsType<RegistrarAvailability>(free.Value).Reason);
+        Assert.Equal(RegistrarAvailabilityReason.Registered, Assert.IsType<RegistrarAvailability>(taken.Value).Reason);
+        Assert.Null(Assert.IsType<RegistrarAvailability>(premium.Value).Reason);
+    }
 }

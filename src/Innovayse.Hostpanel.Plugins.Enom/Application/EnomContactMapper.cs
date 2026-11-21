@@ -48,6 +48,45 @@ internal static class EnomContactMapper
         return true;
     }
 
+    /// <summary>Converts the contacts the host sent for the roles besides the registrant to Enom's shape.</summary>
+    /// <param name="roles">The contacts of the roles; a role without one is given the registrant.</param>
+    /// <param name="registrant">The registrant, already converted.</param>
+    /// <param name="converted">The contacts for Enom, set when this returns <see langword="true"/>.</param>
+    /// <returns>
+    /// <see langword="true"/> when every contact the host sent converts by the rules of a single contact;
+    /// <see langword="false"/> when one does not, which the plugin reports as a contact refusal without asking Enom.
+    /// </returns>
+    public static bool TryToEnom(
+        RegistrarRoleContacts roles,
+        EnomContactDetails registrant,
+        [NotNullWhen(true)] out EnomRoleContacts? converted)
+    {
+        converted = null;
+        if (!TryRole(roles.Technical, registrant, out var tech)
+            || !TryRole(roles.Admin, registrant, out var admin)
+            || !TryRole(roles.Billing, registrant, out var auxBilling))
+        {
+            return false;
+        }
+
+        converted = new EnomRoleContacts(tech, admin, auxBilling);
+        return true;
+    }
+
+    /// <summary>Converts the contact of one role, which the host may not have sent.</summary>
+    /// <param name="contact">The contact, or <see langword="null"/> when the host sent none.</param>
+    /// <param name="registrant">The registrant, who holds a role the host sent no contact for.</param>
+    /// <param name="converted">The contact for Enom, set when this returns <see langword="true"/>.</param>
+    /// <returns><see langword="true"/> when there is no contact, or it converts.</returns>
+    private static bool TryRole(
+        RegistrarContact? contact,
+        EnomContactDetails registrant,
+        [NotNullWhen(true)] out EnomContactDetails? converted)
+    {
+        converted = registrant;
+        return contact is null || TryToEnom(contact, out converted);
+    }
+
     /// <summary>Converts Enom's contact to the host's shape.</summary>
     /// <param name="contact">The contact Enom holds.</param>
     /// <returns>The contact.</returns>

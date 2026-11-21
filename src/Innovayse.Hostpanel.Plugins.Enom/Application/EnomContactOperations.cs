@@ -62,6 +62,14 @@ internal sealed class EnomContactOperations
             return EnomResults.Fault(fault);
         }
 
+        // Enom's contacts command takes one contact type a call, and the plugin cannot read the held technical,
+        // administrative and billing contacts back to find a repeat, so a change of those, or of the attributes of the
+        // top level domain, is refused instead of being dropped.
+        if (context.RoleContacts != RegistrarRoleContacts.None || context.ExtendedAttributes.Count > 0)
+        {
+            return OperationResult<RegistrarRefusalReason>.Refused(RegistrarRefusalReason.ContactInvalid);
+        }
+
         if (!EnomContactMapper.TryToEnom(context.Contact, out var wanted))
         {
             return OperationResult<RegistrarRefusalReason>.Refused(RegistrarRefusalReason.ContactInvalid);

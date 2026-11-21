@@ -62,6 +62,15 @@ internal static class EnomParameters
     /// <summary>The prefix of the registrant contact parameters.</summary>
     public const string RegistrantPrefix = "Registrant";
 
+    /// <summary>The prefix of the technical contact parameters.</summary>
+    public const string TechPrefix = "Tech";
+
+    /// <summary>The prefix of the administrative contact parameters.</summary>
+    public const string AdminPrefix = "Admin";
+
+    /// <summary>The prefix of the auxiliary billing contact parameters.</summary>
+    public const string AuxBillingPrefix = "AuxBilling";
+
     /// <summary>The contact type parameter of the contacts command.</summary>
     public const string ContactType = "ContactType";
 

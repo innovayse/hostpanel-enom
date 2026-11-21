@@ -90,6 +90,31 @@ internal static class EnomElements
     /// <summary>Whether the domain uses Enom's nameservers.</summary>
     public const string UseDns = "UseDNS";
 
+    /// <summary>The section of the extended attributes answer that holds the attributes.</summary>
+    public const string Attributes = "Attributes";
+
+    /// <summary>One extended attribute.</summary>
+    public const string Attribute = "Attribute";
+
+    /// <summary>
+    /// The name of an extended attribute, which is also the name of the parameter that carries its value.
+    /// </summary>
+    public const string AttributeName = "Name";
+
+    /// <summary>
+    /// Says whether an extended attribute is required: 1 for required, 0 for optional, 2 for conditional.
+    /// </summary>
+    public const string AttributeRequired = "Required";
+
+    /// <summary>The section that lists the values an extended attribute accepts.</summary>
+    public const string AttributeOptions = "Options";
+
+    /// <summary>One value an extended attribute accepts.</summary>
+    public const string AttributeOption = "Option";
+
+    /// <summary>The value of an option of an extended attribute.</summary>
+    public const string AttributeOptionValue = "Value";
+
     /// <summary>The section of the contacts answer.</summary>
     public const string GetContacts = "GetContacts";
 

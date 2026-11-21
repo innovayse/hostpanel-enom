@@ -74,6 +74,10 @@ internal sealed class FakeEnomServer : HttpMessageHandler
     /// <summary>Gets the transfer orders of the account.</summary>
     public List<FakeEnomTransferOrder> TransferOrders { get; } = [];
 
+    /// <summary>Gets the extended attributes Enom lists for a top level domain, by the top level domain.</summary>
+    public Dictionary<string, List<FakeEnomExtendedAttribute>> ExtendedAttributes { get; } = new(
+        StringComparer.OrdinalIgnoreCase);
+
     /// <summary>Gets the entries of the price list of the account.</summary>
     public List<FakeEnomPrice> Prices { get; } = [];
 
@@ -306,6 +310,7 @@ internal sealed class FakeEnomServer : HttpMessageHandler
         var name = $"{sld}.{tld}".ToLowerInvariant();
         return command switch
         {
+            "getextattributes" => ExtendedAttributesOf(query.GetValueOrDefault("tld") ?? string.Empty),
             "check" => Check(name),
             "purchase" => Purchase(name, query),
             "tp_createorder" => CreateTransfer(name, query),
@@ -315,6 +320,22 @@ internal sealed class FakeEnomServer : HttpMessageHandler
             "pe_getdomainpricing" => DomainPricing(),
             _ => Domains.TryGetValue(name, out var domain) ? ForDomain(command, name, domain, query) : Fail(NotHeld),
         };
+    }
+
+    /// <summary>Answers the extended attributes of a top level domain.</summary>
+    /// <param name="tld">The top level domain.</param>
+    /// <returns>The XML document.</returns>
+    private string ExtendedAttributesOf(string tld)
+    {
+        var listed = ExtendedAttributes.GetValueOrDefault(tld) ?? [];
+        var attributes = listed.Select(attribute => El(
+            "Attribute",
+            El("ID", 1)
+            + El("Name", attribute.Name)
+            + El("Required", attribute.Required)
+            + El("Options", string.Concat(attribute.Options.Select(
+                option => El("Option", El("Value", option) + El("Title", option)))))));
+        return Ok(El("Attributes", string.Concat(attributes)));
     }
 
     /// <summary>Answers a version 2 check.</summary>
