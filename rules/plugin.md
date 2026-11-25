@@ -46,7 +46,7 @@ compose itself. `Architecture/LayerDependencyTests` enforces this.
 - **Never carry the host's assemblies.** The SDK and the HTTP factory package are referenced with
   `ExcludeAssets="runtime"`: the host already loads them, and a second copy breaks every cast.
   The host also refuses a package holding an assembly it reserves. The package holds exactly
-  the plugin assembly, `plugin.json`, `CHANGELOG.md`, `assets/icon.svg` (the icon the manifest names) and the `screenshots/` images before signing.
+  the plugin assembly, `plugin.json`, `CHANGELOG.md`, `assets/icon.png` (the icon the manifest names) and the `screenshots/` images before signing.
 - **Take the account from the call's `RegistrarConnection`**, never from a field or a static. Reach the network only through the host's `IPanelTransport`; never create an `HttpClient`.
 - **Never log or report a credential, a token, a card detail or a vendor response body.**
 - **A success is only what the vendor did.** Every retry is read against the vendor's own state first, and an unknown or temporary answer throws; only a clear final refusal becomes a refusal, decided from the vendor's numeric codes and never from text that can echo the caller's input.

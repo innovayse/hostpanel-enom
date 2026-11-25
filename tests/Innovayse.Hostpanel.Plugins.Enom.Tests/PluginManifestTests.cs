@@ -1,5 +1,3 @@
-using System.Security.Cryptography;
-using System.Text;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using Hostpanel.Sdk.Plugins.Enums;
@@ -13,14 +11,8 @@ namespace Innovayse.Hostpanel.Plugins.Enom.Tests;
 /// <summary>The shipped <c>plugin.json</c>: it must read as the SDK's manifest and agree with the code.</summary>
 public sealed class PluginManifestTests
 {
-    /// <summary>The SHA-256 of the official Enom logo file, as the header of enom.com publishes it.</summary>
-    private const string OfficialLogoSha256 = "653fc2cd1e4195ef364ec2f59e734e967c7dd8570e317346afedd44c10412492";
-
-    /// <summary>
-    /// What the icon adds to the official file for accessibility: a role on the root element and a title right after
-    /// its opening tag.
-    /// </summary>
-    private const string AccessibleAdditions = " role=\"img\"><title>Enom</title>";
+    /// <summary>The smallest side of the plugin icon the listing accepts, in pixels.</summary>
+    private const int MinIconSide = 32;
 
     /// <summary>The settings the host turns into the registrar connection of every call.</summary>
     private static readonly string[] ConnectionSettings =
@@ -205,35 +197,36 @@ public sealed class PluginManifestTests
     }
 
     /// <summary>
-    /// The icon the manifest names ships with the plugin and is a plain SVG with a title and no script or outside
-    /// reference.
+    /// The icon the manifest names ships with the plugin and is the official Enom app icon as a PNG, square and at
+    /// least <see cref="MinIconSide"/> pixels on a side, so it stays readable at small sizes and on dark backgrounds.
     /// </summary>
     [Fact]
-    public void Manifest_IconIsAPlainSvgFile()
+    public void Manifest_IconIsTheOfficialSquareAppIconAsAPng()
     {
         var icon = Load().Icon;
 
-        Assert.Equal("assets/icon.svg", icon);
-        var svg = RepositoryFiles.ShippedIconText();
-        Assert.Contains("<title>Enom</title>", svg, StringComparison.Ordinal);
-        Assert.Contains("role=\"img\"", svg, StringComparison.Ordinal);
-        Assert.DoesNotContain("<script", svg, StringComparison.OrdinalIgnoreCase);
-        Assert.DoesNotContain("href=", svg, StringComparison.OrdinalIgnoreCase);
+        Assert.Equal("assets/icon.png", icon);
+        var size = RepositoryFiles.ReadPngSize(RepositoryFiles.ShippedIconBytes());
+        Assert.NotNull(size);
+        Assert.Equal(size.Value.Width, size.Value.Height);
+        Assert.True(size.Value.Width >= MinIconSide, "The icon must be at least " + MinIconSide + " pixels wide.");
     }
 
     /// <summary>
-    /// Apart from the role and the title added for accessibility, the icon is the official Enom logo byte for byte, so
-    /// every path and fill is the published one.
+    /// The PNG reader takes the size from a signed image header and refuses a file that is not a PNG, so the icon
+    /// test below cannot pass on the wrong kind of file.
     /// </summary>
     [Fact]
-    public void Manifest_IconEqualsTheOfficialLogoApartFromTheAccessibleTitle()
+    public void ReadPngSize_ReadsASignedHeaderAndRefusesAnythingElse()
     {
-        var svg = RepositoryFiles.ShippedIconText();
+        var png = new byte[24];
+        new byte[] { 0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A }.CopyTo(png, 0);
+        "IHDR"u8.CopyTo(png.AsSpan(12));
+        png[19] = 192;
+        png[23] = 96;
 
-        var official = svg.Replace(AccessibleAdditions, ">", StringComparison.Ordinal);
-
-        Assert.NotEqual(svg, official);
-        var hash = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(official))).ToLowerInvariant();
-        Assert.Equal(OfficialLogoSha256, hash);
+        Assert.Equal((192, 96), RepositoryFiles.ReadPngSize(png));
+        Assert.Null(RepositoryFiles.ReadPngSize(new byte[24]));
+        Assert.Null(RepositoryFiles.ReadPngSize([1, 2, 3]));
     }
 }
