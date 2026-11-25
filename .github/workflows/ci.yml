@@ -57,7 +57,7 @@ jobs:
           cp "$PROJECT_DIR/plugin.json" dist/enom/
           cp CHANGELOG.md dist/enom/
           mkdir -p dist/enom/assets
-          cp "$PROJECT_DIR/assets/icon.svg" dist/enom/assets/
+          cp "$PROJECT_DIR/assets/icon.png" dist/enom/assets/
           mkdir -p dist/enom/screenshots
           cp screenshots/*.webp dist/enom/screenshots/
           count=$(find dist/enom -type f | wc -l)

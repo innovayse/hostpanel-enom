@@ -155,7 +155,7 @@ src/Innovayse.Hostpanel.Plugins.Enom/
   Application/       EnomRegistrar (the entry point), one operations class per area, Interfaces/ (the ports)
   Infrastructure/    the transport, the XML reader, one client per port, Configuration/ (endpoints, parameter and element names)
   plugin.json        the manifest shipped in the package
-  assets/icon.svg    the plugin icon named by "icon" in plugin.json
+  assets/icon.png    the plugin icon named by "icon" in plugin.json
 screenshots/         the cover and the screenshots the marketplace shows (WebP, 1600 by 1000), shipped in the package
 design/              the editable SVG sources of the images (not packaged)
 tests/Innovayse.Hostpanel.Plugins.Enom.Tests/   mirrors src/, plus Architecture/ and Support/
@@ -176,7 +176,7 @@ The package is signed with an Ed25519 key that belongs to Innovayse. The private
 2. Merge to `main` once `ci.yml` (build with warnings as errors, tests, package check) is green.
 3. Create the tag `vX.Y.Z` on the merged commit and push it. `release.yml` checks that the tag, the project version and the
    manifest version agree, builds and tests, then waits for a reviewer to approve the `release` environment.
-4. After approval it stages exactly `Innovayse.Hostpanel.Plugins.Enom.dll`, `plugin.json`, `CHANGELOG.md`, `assets/icon.svg` and
+4. After approval it stages exactly `Innovayse.Hostpanel.Plugins.Enom.dll`, `plugin.json`, `CHANGELOG.md`, `assets/icon.png` and
    the `screenshots/` images, signs the folder with the Hostpanel `PluginSigner`, zips it as `hostpanel-enom-X.Y.Z.zip` and
    publishes a GitHub release with the zip and its SHA-256.
 5. The `publish` job uploads that same zip to the plugin marketplace (`POST /v1/plugins/enom/versions`).
@@ -217,10 +217,11 @@ shows sample answers only for success, so these are the parts to confirm with a 
 
 ## Brand assets
 
-The plugin icon, `src/Innovayse.Hostpanel.Plugins.Enom/assets/icon.svg`, is the official Enom logo as published in the header
-of enom.com (`wp-content/uploads/2022/11/Logo-NEW.svg`): its shapes and colours are unaltered, and only an accessible role and
-title were added. A test takes those two additions out and compares the rest of the file with the SHA-256 of the official one. The logo includes the name of Enom's parent company because that is how Enom publishes it. The cover and
-the screenshots in `screenshots/` are built from it (sources in `design/`) and show only generic example data. The Enom name and
+The plugin icon, `src/Innovayse.Hostpanel.Plugins.Enom/assets/icon.png`, is the official Enom app icon, the transparent
+"/e" mark of enom.com, centred and unaltered on a white rounded square (256 by 256 pixels) so it stays readable on dark
+backgrounds. A test checks that it is a square PNG. The cover and the screenshots in `screenshots/` are built from the
+official logo as published in the header of enom.com (sources in `design/`; the logo includes the name of Enom's parent
+company because that is how Enom publishes it) and show only generic example data. The Enom name and
 logo belong to their owners, are used to identify the integration only, and are not covered by the license of this repository.
 
 ## Reporting vulnerabilities
