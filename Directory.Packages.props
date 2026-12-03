@@ -4,10 +4,10 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <!-- The plugin contract, pinned to the 3.11.0 release, which has the plugin HTTP helper, the secret mask and the
-         status report, so a new SDK release never changes this plugin by surprise. Move it deliberately, with a
-         CHANGELOG entry. -->
-    <PackageVersion Include="Hostpanel.Sdk" Version="[3.11.0]" />
+    <!-- The plugin contract, pinned to the 3.19.0 release, which has the plugin HTTP helper, the secret mask, the
+         status report and the optional domain list interface, so a new SDK release never changes this plugin by
+         surprise. Move it deliberately, with a CHANGELOG entry. -->
+    <PackageVersion Include="Hostpanel.Sdk" Version="[3.19.0]" />
     <PackageVersion Include="Microsoft.Extensions.Configuration" Version="8.0.0" />
     <PackageVersion Include="Microsoft.Extensions.TimeProvider.Testing" Version="8.10.0" />
 

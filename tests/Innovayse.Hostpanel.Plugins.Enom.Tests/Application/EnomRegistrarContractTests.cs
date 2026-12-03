@@ -192,6 +192,18 @@ public sealed class EnomRegistrarContractTests
         await RegistrarContract.AssertUnknownDomainIsNotFoundAsync(harness.Plugin, harness.On("missing.com"));
     }
 
+    /// <summary>The optional reads the plugin offers answer values for a domain the account holds.</summary>
+    [Fact]
+    public async Task OptionalReads_AnswerValues()
+    {
+        var harness = new EnomHarness();
+        harness.Server.Hold("kept.com");
+
+        await RegistrarContract.AssertOptionalReadsAnswerValuesAsync(harness.Plugin, harness.On("kept.com"));
+
+        Assert.Equal(1, harness.Server.Count("getdomains"));
+    }
+
     /// <summary>The connection test answers for good credentials and for refused ones instead of throwing.</summary>
     [Fact]
     public async Task TestConnection_Answers()

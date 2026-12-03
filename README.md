@@ -11,7 +11,7 @@ DNS records, e-mail forwarding, WHOIS privacy and the price list. It is an exter
 that references only the published `Hostpanel.Sdk` package.
 
 - Plugin id: `enom`, type `Registrar`, manifest version 2.
-- SDK: `Hostpanel.Sdk` **3.11.0**, pinned in `Directory.Packages.props`.
+- SDK: `Hostpanel.Sdk` **3.19.0**, pinned in `Directory.Packages.props`.
 - Target: `net8.0`.
 - License: proprietary, all rights reserved by Innovayse (see `LICENSE`).
 
@@ -40,10 +40,11 @@ answers a success.
 | DNS records | `GetDNS`, `GetHosts`, `SetHosts` | Only for a domain on Enom's nameservers, otherwise not supported. Enom rewrites a zone at a time, so every change reads the zone and writes it back whole, keeping records of types the host has no name for. Records are found by type, host and value, never by id. NS and SRV records are not supported. A change made to the same zone between the read and the write is lost, see the limits. |
 | E-mail forwarding | `GetForwarding`, `Forwarding`, `EnableServices`, `DisableServices` | Only for a domain on Enom's nameservers. Enom rewrites the list of rules at a time. |
 | Price list | `PE_GetDomainPricing` | What the account pays for a registration, a transfer in and a renewal of every top level domain, for the one year period, in US dollars. A product Enom does not sell is missing from the entry. |
+| Domain list | `GetDomains` | The optional `IRegistrarDomainListPlugin`, for importing the domains the account holds. One page is 100 domains (the most Enom allows); the cursor is the position in Enom's own list, so the plugin keeps no state. A name the plugin cannot address (a punycode label) is left out. |
 | Connection test | `GetBalance` | Answers instead of throwing; reports the number of domains. |
 | Status | `GetBalance` | The optional `IPluginStatus`: the connection test run with the saved settings, shown on the Integrations page. Healthy for a live account that works, degraded while test mode is on (nothing is really registered), unavailable when the settings are missing, refused or Enom cannot be reached. |
 
-Optional interfaces implemented: `IRegistrarEmailForwardingPlugin`, with the matching capability in `plugin.json`, and `IPluginStatus`, which has no capability entry.
+Optional interfaces implemented: `IRegistrarEmailForwardingPlugin` and `IRegistrarDomainListPlugin`, each with the matching capability in `plugin.json`, and `IPluginStatus`, which has no capability entry.
 
 Optional interfaces not implemented, so the host answers not supported:
 
@@ -53,13 +54,15 @@ Optional interfaces not implemented, so the host answers not supported:
   asks for a lookup of any name.
 - `IRegistrarBalancePlugin`: the reference of `GetBalance` shows `Balance` and `AvailableBalance` as formatted text and names no
   currency, and the contract needs an ISO currency code.
-- `IRegistrarRestorePlugin`: `Extend_RGP` is documented, but not the registration status word of a domain in redemption, which
-  the plugin needs to make a repeat safe, so a restore is not offered yet.
-- `IRegistrarChildNameserversPlugin`: `RegisterNameServer`, `UpdateNameServer` and `DeleteNameServer` are documented, but
-  `CheckNSStatus` lists the addresses of a host only as "details that vary", so a repeat cannot be told from a first call.
-- `IRegistrarDomainListPlugin`: `GetDomains` is documented with `Start` and `Display`, but the reference shows no sample answer
-  that is not illustrative, so the layout of the list is not frozen yet.
-- `IRegistrarDnssecPlugin` and `IRegistrarSuggestionsPlugin`: not implemented yet.
+- `IRegistrarRestorePlugin`: `Extend_RGP` is documented and charges the redemption and the renewal fee, but Enom documents no
+  way to see that a restore is under way (it takes at least three hours at the registry, and `GetDomainInfo` shows no
+  documented redemption status word), so a repeat after a lost answer could be charged twice. A restore is not offered.
+- `IRegistrarChildNameserversPlugin`: `RegisterNameServer` and `DeleteNameServer` take one address, the contract gives a list
+  of IPv4 and IPv6 addresses, `UpdateNameServer` needs the address the registry holds now, and no command that reads it back
+  is documented (`CheckNSStatus` lists the addresses only as "details that vary"), so a repeat cannot be told from a first call.
+- `IRegistrarDnssecPlugin`: `AddDnsSec`, `GetDnsSec` and `DeleteDnsSec` are documented with no sample answer, so the layout of
+  several records in the read is not known, and the contract replaces the whole list, which needs that read to find what to delete.
+- `IRegistrarSuggestionsPlugin`: not implemented yet.
 
 Known limits:
 
@@ -78,8 +81,25 @@ Known limits:
 - The TTL of a DNS record cannot be set or read through Enom's host record commands. Records are reported with a TTL of zero,
   which means that Enom did not say, not a cache time of zero seconds, and the plugin never sends a TTL to Enom, so a TTL
   the host asks for is not applied and a TTL of zero in a record the host sends back changes nothing.
-- The price list holds the one year period only.
-- Names that need an IDN code (punycode labels) are refused.
+- The price list holds the one year period only. `PE_GetDomainPricing` takes `UseQtyEngine` and `Years` for longer terms, but
+  Enom does not document the element names of a multi-year answer or whether the figure is the total or a year's price, so
+  the plugin does not guess.
+- Names that need an IDN code (punycode labels) are refused. Enom wants the language code of the name (`IDNCode`, listed by
+  `GetIDNCodes`) with a registration, and the contract carries no language for a name. A domain list leaves such names out.
+- The price list holds what the account pays, the only price channel: Enom's retail price (`registerprice`, `renewprice`,
+  `transferprice`) cannot be handed to the host, because `RegistrarTldPricing` of SDK 3.19.0 has no retail channel, and the
+  reseller margin (`PE_SetPricing`) is a setting of the Enom account, not an operation of the host's registrar contract.
+- URL and frame forwarding records cannot be created: the contract's DNS record types have no URL or frame type. Records of
+  those types in the zone are kept on a write back.
+- NS and SRV records are not host records at Enom (a delegation is the nameserver operation, and SRV records are a separate
+  command whose answer layout the reference does not show), and `SetHosts` takes no TTL.
+- WHOIS privacy is not bought inside a transfer order, because the order's price cannot be read; the host switches privacy on
+  after the transfer.
+- A contact with an organization needs the job title of its holder, and `RegistrarContact` of SDK 3.19.0 has no such field;
+  the plugin does not invent one for a registry record.
+- The shared helpers for domain names and for contact and phone validation do not exist in SDK 3.19.0, so the plugin keeps
+  its own copies. The bounded HTTP is the SDK's `PluginHttp`.
+- Mail hosting and sub accounts are not sold through the panel and are not offered.
 
 ## Settings
 
@@ -92,7 +112,7 @@ Configured on the Integrations page after installing the plugin. The host builds
 | `test_mode` | switch, on by default | no | Sends every call to Enom's test environment (`resellertest.enom.com`), where nothing is really registered. It stays on until you switch it off, so switch it off with live credentials before you sell domains; the status on the Integrations page shows a warning while it is on. |
 
 The host builds the `RegistrarConnection` from the saved settings by the `connectionRole` each setting declares in
-`plugin.json` (SDK 3.11.0), whatever the setting is called:
+`plugin.json` (SDK 3.11.0 and later), whatever the setting is called:
 
 - `account_id` (role `accountName`) sets the connection member `AccountName`: the login id of the reseller account.
 - `api_key` (role `apiKey`) sets the connection member `ApiKey`: the API token of the same account. Stored encrypted.
@@ -132,7 +152,7 @@ account's list of allowed IP addresses (for the test environment, in the test ac
 3. In Hostpanel open Settings, Plugin Manager, Install Plugin and upload the ZIP. Restart from the banner.
 4. Open Integrations, the Enom card, enter the account id and the API token, keep test mode on first, save and enable.
 
-The host must run Hostpanel.Sdk 3.7 or later. The manifest declares `sdkVersion` `1.0`, the one value the host supports.
+The host must ship `Hostpanel.Sdk` 3.19 or later (Hostpanel 0.12.0, the `minHostVersion` of the manifest). The manifest declares `sdkVersion` `1.0`, the one value the host supports (the version of the manifest contract), and `sdkPackageVersion` `3.19.0`, the package the plugin is built on.
 
 ## Development
 
@@ -184,7 +204,6 @@ The package is signed with an Ed25519 key that belongs to Innovayse. The private
 One-time setup by the repository owner is the same as for every Innovayse plugin: the `release` environment with required
 reviewers, the secrets `PLUGIN_SIGNING_KEY`, `PLUGIN_SIGNING_KEY_ID` and `HOSTPANEL_PLUGINS_API_KEY`, the variables
 `HOSTPANEL_SIGNER_REF` and `HOSTPANEL_PLUGINS_API_URL`, and the plugin id `enom` registered under the official publisher.
-The pipeline cannot run until `Hostpanel.Sdk` 3.11.0 is on nuget.org.
 
 ## Assumptions to verify in the test environment
 

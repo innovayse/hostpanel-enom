@@ -80,12 +80,14 @@ public sealed class PluginManifestTests
         Assert.Equal(
             manifest.Capabilities.Contains(PluginCapabilities.RegistrarWhois),
             typeof(IRegistrarWhoisPlugin).IsAssignableFrom(type));
-        Assert.Equal(2, manifest.Capabilities.Count);
+        Assert.True(typeof(IRegistrarDomainListPlugin).IsAssignableFrom(type));
+        Assert.Contains(PluginCapabilities.RegistrarDomainList, manifest.Capabilities);
+        Assert.Equal(3, manifest.Capabilities.Count);
     }
 
     /// <summary>
-    /// The plugin compiles against the SDK that has the registrar contract and the plugin HTTP helper, 3.11 or later,
-    /// the release it is pinned to.
+    /// The plugin compiles against the SDK that has the registrar contract, the plugin HTTP helper and the domain list
+    /// interface, 3.19 or later, the release it is pinned to.
     /// </summary>
     [Fact]
     public void Plugin_IsBuiltAgainstTheRegistrarSdk()
@@ -93,7 +95,7 @@ public sealed class PluginManifestTests
         var sdk = typeof(EnomRegistrar).Assembly.GetReferencedAssemblies().Single(name => name.Name == "Hostpanel.Sdk");
 
         Assert.NotNull(sdk.Version);
-        Assert.True(sdk.Version >= new Version(3, 11, 0, 0));
+        Assert.True(sdk.Version >= new Version(3, 19, 0, 0));
     }
 
     /// <summary>The manifest version equals the assembly version, so a release cannot ship a stale manifest.</summary>

@@ -4,6 +4,23 @@ All notable changes to this plugin are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the plugin follows
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.4.0] - 2026-12-03
+
+### Added
+
+- The domain list. The plugin implements the SDK's optional `IRegistrarDomainListPlugin` (capability `registrarDomainList`), so an operator can import the domains an Enom account already holds. It reads Enom's `GetDomains` list 100 domains at a time and hands the host the position of the next page as the cursor, so nothing is kept between calls; following the cursor to the end returns every domain once, with its expiry. A name the plugin cannot address (a punycode label) is left out instead of failing the import. A cursor the plugin did not hand out is refused before Enom is asked, and a list that does not move forward throws instead of looping.
+
+### Changed
+
+- The plugin is built on `Hostpanel.Sdk` 3.19.0 from nuget.org, pinned to exactly that version, and the manifest now states `sdkPackageVersion` `3.19.0`. `minHostVersion` is now 0.12.0, the first host that ships that SDK.
+- The rule files name this plugin instead of the placeholder `<Name>`.
+
+### Notes for operators
+
+- The account id setting is `account_id` (it was `account_name` before 1.0.1). A value saved under the old key is not read: the host builds the connection from the keys the manifest declares by role, so an operator who saved the account id under `account_name` enters it once more under Account ID. Nothing else about the saved settings changes.
+- Test mode is still on until it is switched off. The help text of the setting and the status on the Integrations page say so, and the status shows a warning while it is on.
+- Not offered, and why (see the README): the retail price list, the job title of an organization contact and the shared domain name and contact helpers need members the SDK does not have; child nameservers, DNSSEC, restore from redemption, longer price periods, URL and frame forwarding, TTLs, NS and SRV records, IDN names and privacy inside a transfer order need answers Enom's reference does not document.
+
 ## [1.3.2] - 2026-11-25
 
 ### Fixed

@@ -131,6 +131,12 @@ internal static class EnomParameters
     /// <summary>The one year of a service purchase.</summary>
     public const int ServiceYears = 1;
 
+    /// <summary>The position in the list of domains the page begins at, counted from one.</summary>
+    public const string Start = "Start";
+
+    /// <summary>How many domains a page of the list holds.</summary>
+    public const string Display = "Display";
+
     /// <summary>The first number of a numbered parameter.</summary>
     public const int FirstIndex = 1;
 }

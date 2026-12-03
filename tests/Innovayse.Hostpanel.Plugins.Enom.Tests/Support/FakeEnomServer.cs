@@ -305,6 +305,11 @@ internal sealed class FakeEnomServer : HttpMessageHandler
             return Ok(El("Balance", "10.00") + El("DomainCount", Domains.Count));
         }
 
+        if (command == "getdomains")
+        {
+            return ListDomains(query);
+        }
+
         var sld = query.GetValueOrDefault("sld") ?? query.GetValueOrDefault("sld1");
         var tld = query.GetValueOrDefault("tld") ?? query.GetValueOrDefault("tld1");
         var name = $"{sld}.{tld}".ToLowerInvariant();
@@ -320,6 +325,37 @@ internal sealed class FakeEnomServer : HttpMessageHandler
             "pe_getdomainpricing" => DomainPricing(),
             _ => Domains.TryGetValue(name, out var domain) ? ForDomain(command, name, domain, query) : Fail(NotHeld),
         };
+    }
+
+    /// <summary>
+    /// Answers a page of the domain list the way Enom's reference shows it: the entries in a <c>domain-list</c> section
+    /// and the position of the next page, which is zero on the last one.
+    /// </summary>
+    /// <param name="query">The query parameters, which carry the position and the size of the page.</param>
+    /// <returns>The XML document.</returns>
+    private string ListDomains(IReadOnlyDictionary<string, string> query)
+    {
+        var start = int.Parse(query.GetValueOrDefault("start") ?? "1", CultureInfo.InvariantCulture);
+        var display = int.Parse(query.GetValueOrDefault("display") ?? "25", CultureInfo.InvariantCulture);
+        var ordered = Domains.OrderBy(pair => pair.Key, StringComparer.Ordinal).ToList();
+        var page = ordered.Skip(start - 1).Take(display).ToList();
+        var entries = page.Select(pair =>
+        {
+            var dot = pair.Key.IndexOf('.', StringComparison.Ordinal);
+            return El(
+                "domain",
+                El("DomainNameID", 1)
+                + El("sld", pair.Key[..dot])
+                + El("tld", pair.Key[(dot + 1)..])
+                + El("expiration-date", Expiry(pair.Value.Expires)));
+        });
+        var end = start - 1 + page.Count;
+        return Ok(
+            El("domain-list", string.Concat(entries))
+            + El("StartPosition", start)
+            + El("EndPosition", end)
+            + El("NextRecords", end < ordered.Count ? end + 1 : 0)
+            + El("TotalDomainCount", ordered.Count));
     }
 
     /// <summary>Answers the extended attributes of a top level domain.</summary>

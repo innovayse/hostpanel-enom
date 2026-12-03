@@ -17,6 +17,9 @@ internal static class EnomLimits
     /// <summary>The most host records one call can write.</summary>
     public const int MaxHostRecords = 50;
 
+    /// <summary>The most domains one page of the list of the account holds; the most Enom's list command allows.</summary>
+    public const int ListPageSize = 100;
+
     /// <summary>The longest mailbox name of an e-mail forwarding rule.</summary>
     public const int MaxForwardingAliasLength = 30;
 

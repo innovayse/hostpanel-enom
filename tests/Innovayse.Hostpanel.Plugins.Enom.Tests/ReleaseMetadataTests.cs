@@ -83,15 +83,16 @@ public sealed class ReleaseMetadataTests
     }
 
     /// <summary>
-    /// The plugin reads the extended attributes and the role contacts of the 3.11 contract, so the host range starts at
-    /// 0.10.0, the first host that ships the SDK that defines them.
+    /// The plugin implements the domain list interface of the 3.19 contract, so the host range starts at 0.12.0, the
+    /// first host that ships the SDK that defines it, and the manifest names the SDK package it is built on.
     /// </summary>
     [Fact]
-    public void Manifest_RequiresAHostThatSendsTheSdk311Members()
+    public void Manifest_RequiresAHostThatShipsTheSdk319()
     {
         using var manifest = RepositoryFiles.ReadManifest();
 
-        Assert.Equal("0.10.0", Text(manifest, "minHostVersion"));
+        Assert.Equal("0.12.0", Text(manifest, "minHostVersion"));
+        Assert.Equal("3.19.0", Text(manifest, "sdkPackageVersion"));
     }
 
     /// <summary>

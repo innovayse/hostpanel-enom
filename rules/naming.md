@@ -7,15 +7,15 @@
 
 - **PascalCase** for types, members, constants and enum values. Private fields are `_camelCase`;
   constants and static readonly fields are PascalCase.
-- **Project, namespace and folder** `Innovayse.Hostpanel.Plugins.<Name>`, the namespace equal to
-  the folder. Tests are `Innovayse.Hostpanel.Plugins.<Name>.Tests`.
-- **Assembly name** `Innovayse.Hostpanel.Plugins.<Name>`, the same as the project and the namespace.
+- **Project, namespace and folder** `Innovayse.Hostpanel.Plugins.Enom`, the namespace equal to
+  the folder. Tests are `Innovayse.Hostpanel.Plugins.Enom.Tests`.
+- **Assembly name** `Innovayse.Hostpanel.Plugins.Enom`, the same as the project and the namespace.
 - **Types** are named for the vendor concept, prefixed with the plugin name where a bare name
-  would be ambiguous (`<Name>Currencies`, `<Name>ApiClient`). The entry point is
-  `<Name>Registrar`.
+  would be ambiguous (`EnomExtendedAttributeRules`, `EnomTransport`). The entry point is
+  `EnomRegistrar`.
 - **Wire types** (the records that mirror a vendor's JSON) are DTOs in `Infrastructure/Dtos/`.
   They never leave Infrastructure: the API client maps them to Domain types.
-- **Ports** are `I<Name>Api` and the like, in `Application/Interfaces/`.
+- **Ports** are `IEnom<Area>Api` and the like, in `Application/Interfaces/`.
 - **No `*Request` or `*Response` suffix** on a type that is not a vendor wire shape.
 - **Tests** are `Method_Scenario_Expectation`.
 
