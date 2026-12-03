@@ -61,6 +61,7 @@ internal static class EnomWireNames
             EnomCommand.GetRegistrationStatus => "GetRegistrationStatus",
             EnomCommand.PeGetDomainPricing => "PE_GetDomainPricing",
             EnomCommand.GetExtAttributes => "GetExtAttributes",
+            EnomCommand.GetDomains => "GetDomains",
             _ => throw new ArgumentOutOfRangeException(nameof(command), command, "Not an Enom command."),
         };
     }

@@ -169,6 +169,24 @@ internal static class EnomElements
     /// <summary>The number of domains in the account.</summary>
     public const string DomainCount = "DomainCount";
 
+    /// <summary>The section of a domain list answer that holds the entries.</summary>
+    public const string DomainList = "domain-list";
+
+    /// <summary>One domain of a domain list answer.</summary>
+    public const string ListedDomain = "domain";
+
+    /// <summary>The second level label of a listed domain.</summary>
+    public const string ListedSld = "sld";
+
+    /// <summary>The top level domain of a listed domain.</summary>
+    public const string ListedTld = "tld";
+
+    /// <summary>The expiry of a listed domain.</summary>
+    public const string ExpirationDate = "expiration-date";
+
+    /// <summary>The position where the next page of a domain list begins; zero or missing on the last page.</summary>
+    public const string NextRecords = "NextRecords";
+
     /// <summary>The section of a price list answer that holds the entries.</summary>
     public const string PriceStructure = "pricestructure";
 

@@ -12,14 +12,14 @@ namespace Innovayse.Hostpanel.Plugins.Enom.Application;
 
 /// <summary>
 /// The Enom registrar plugin: it registers, transfers and renews domains at Enom, keeps their nameservers, contacts and
-/// switches, manages the DNS records and the e-mail forwarding Enom hosts, and reads the price list of the account. It
-/// does not read the authorization code, because Enom mails it instead of revealing it, so that answers not supported.
+/// switches, manages the DNS records and the e-mail forwarding Enom hosts, lists the domains of the account for an import and reads
+/// the price list of the account. It does not read the authorization code, because Enom mails it instead of revealing it, so that answers not supported.
 /// One plugin serves one Enom reseller account, which arrives in every call, so the plugin keeps no state between
 /// calls. It implements <see cref="IPluginStatus"/>, so the Integrations page shows the result of the connection test
 /// for the saved settings, and says so when they point at the test environment.
 /// </summary>
 public sealed class EnomRegistrar
-    : RegistrarProviderBase, IRegistrarOperationsPlugin, IRegistrarEmailForwardingPlugin, IPluginStatus
+    : RegistrarProviderBase, IRegistrarOperationsPlugin, IRegistrarEmailForwardingPlugin, IRegistrarDomainListPlugin, IPluginStatus
 {
     /// <summary>The plugin id as declared in plugin.json.</summary>
     public const string PluginId = "enom";
@@ -47,6 +47,9 @@ public sealed class EnomRegistrar
 
     /// <summary>The price list.</summary>
     private readonly EnomPricingOperations _pricing;
+
+    /// <summary>The list of the domains of the account.</summary>
+    private readonly EnomPortfolioOperations _portfolio;
 
     /// <summary>Initializes the plugin; called by the plugin activator through this constructor.</summary>
     /// <param name="transport">The host's transport: the only way the plugin reaches the network.</param>
@@ -82,6 +85,7 @@ public sealed class EnomRegistrar
         _contacts = new EnomContactOperations(contactClient);
         _forwarding = new EnomForwardingOperations(nameserverClient, new EnomForwardingClient(enom), serviceClient);
         _pricing = new EnomPricingOperations(new EnomPricingClient(enom));
+        _portfolio = new EnomPortfolioOperations(new EnomPortfolioClient(enom));
     }
 
     /// <inheritdoc/>
@@ -234,6 +238,14 @@ public sealed class EnomRegistrar
         CancellationToken ct)
     {
         return _pricing.GetTldPricingAsync(context, ct);
+    }
+
+    /// <inheritdoc/>
+    public Task<ValueResult<RegistrarDomainPage, RegistrarRefusalReason>> ListDomainsAsync(
+        RegistrarDomainListContext context,
+        CancellationToken ct)
+    {
+        return _portfolio.ListDomainsAsync(context, ct);
     }
 
     /// <inheritdoc/>

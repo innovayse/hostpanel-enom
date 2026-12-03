@@ -8,7 +8,7 @@ code, in the same change.
 
 ## The test project
 
-`tests/Innovayse.Hostpanel.Plugins.<Name>.Tests` mirrors `src/`: `Domain/`, `Application/`,
+`tests/Innovayse.Hostpanel.Plugins.Enom.Tests` mirrors `src/`: `Domain/`, `Application/`,
 `Infrastructure/`, plus `Architecture/` and `Support/` (fakes and sample payloads). xUnit.
 
 | Folder | Tests | Against |

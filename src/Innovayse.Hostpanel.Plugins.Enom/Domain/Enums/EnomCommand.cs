@@ -87,4 +87,7 @@ internal enum EnomCommand
 
     /// <summary>Reads the extra fields the registry of a top level domain requires with a registration.</summary>
     GetExtAttributes = 28,
+
+    /// <summary>Lists the domains the account owns, a page at a time.</summary>
+    GetDomains = 29,
 }
